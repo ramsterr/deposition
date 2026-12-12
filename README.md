@@ -15,8 +15,17 @@ git clone https://github.com/ramsterr/deposition.git && cd deposition && ./run.s
 That one command creates the virtual environment, installs dependencies,
 starts the app, and opens http://127.0.0.1:8321.
 
+
 Requires Python 3 and a logged-in Claude Code CLI (`claude`). Claude Code is
 the default provider. Anthropic API and OpenCode are available in Settings.
+# Let the pipeline run
+<img width="3310" height="2060" alt="image" src="https://github.com/user-attachments/assets/40547592-7c11-441d-86c7-646349e22193" />
+
+# Results in clear minimal manner
+check the scores , type of error and reasoning
+<img width="3326" height="2054" alt="image" src="https://github.com/user-attachments/assets/34dd67f3-5387-4894-8393-e7d1a066473e" />
+
+
 
 ## What it does
 
