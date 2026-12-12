@@ -148,7 +148,7 @@ VERB_TIME_RE = re.compile(
 # two uses.
 TIME_BOUND_RE = re.compile(
     r"\b(before|after|until|till|by|no later than|not later than|"
-    r"at least|still|onwards?|onward)\b", re.I)
+    r"at least|onwards?|onward)\b", re.I)
 PROPER_RE = re.compile(r"\b([A-Z][a-z]{2,}(?:'s)?(?:\s+[A-Z][a-z]{2,})*)\b")
 
 NON_ENTITY = set("""
@@ -555,9 +555,75 @@ def _count_delta(sa: Signal, sb: Signal):
     return best
 
 
+TIME_WORDS = {
+    "quarter", "half", "past", "to", "o", "clock", "am", "pm",
+    "a", "m", "minutes", "minute", "hours", "hour", "just", "sharp",
+    "about", "around", "roughly", "approximately", "maybe", "some",
+    "o'clock", "midnight", "noon",
+}
+
+
+def _content_around_time(text: str) -> list[str]:
+    """Content words left once clock language is removed.
+
+    Used to tell a dispute that IS the time ("about half past two" against
+    "2:34") from a dispute that merely happens to contain a time ("I checked
+    on him at two" against "at two I was in the staff room"). Only the first
+    may be demoted to imprecision.
+    """
+    words = [w.replace("'s", "") for w in _tokens(text)]
+    return [w for w in words
+            if len(w) > 2 and w not in TIME_WORDS and not w.isdigit()]
+
+
+def _time_is_the_dispute(focused_a: str, focused_b: str) -> bool:
+    """Same event referred to on both sides, with the clock as the difference.
+
+    "arrived at 02:47" against "the team on scene at 02:50" is one event at
+    two times. "I checked on him at two" against "at two I was in the staff
+    room" is two different claims that happen to share a time, so the time
+    tolerance must not touch it.
+    """
+    ca, cb = _content_around_time(focused_a), _content_around_time(focused_b)
+    if min(len(ca), len(cb)) <= 1:
+        return True
+    return bool(set(ca) & set(cb))
+
+
+def _near_value_promotion(focused_a: str, focused_b: str, time_delta,
+                         time_pair, count_best,
+                         bounded: bool) -> dict | None:
+    """Correct `matching` to `false_positive` when the values nearly agree.
+
+    `matching` asserts the pair shares no fact. A pair whose own quotes give
+    the same clock time or the same count to within tolerance does share a
+    fact, so the honest label is imprecision. This never creates a conflict;
+    it only stops an imprecision pair from being filed as agreement.
+    """
+    if time_delta is not None and time_delta <= TIME_TOL_SMALL \
+            and not bounded and _time_is_the_dispute(focused_a, focused_b):
+        return {"from": "matching", "to": "false_positive",
+                "kind": "near_time", "time_delta": time_delta,
+                "time_pair": list(time_pair),
+                "reason": (f"Both statements give the same event at "
+                           f"{time_pair[0]} and {time_pair[1]}, "
+                           f"{time_delta} minutes apart - imprecision about "
+                           "one fact, not two different events.")}
+    if time_delta is None and count_best \
+            and count_best[0] <= COUNT_TOL_SMALL:
+        return {"from": "matching", "to": "false_positive",
+                "kind": "near_quantity",
+                "reason": (f"Both statements give the same quantity as "
+                           f"{count_best[1]} and {count_best[2]}, "
+                           f"{count_best[0]:.0%} apart - imprecision about "
+                           "one fact, not two different events.")}
+    return None
+
+
 def _materiality_override(llm_type: str, sa: Signal, sb: Signal,
                           time_delta, time_pair, count_best,
-                          bounded: bool = False) -> dict | None:
+                          bounded: bool = False,
+                          focused_a: str = "", focused_b: str = "") -> dict | None:
     """Demote a contradiction whose own quoted specifics nearly agree.
 
     Only symmetric, measured imprecision is demoted. A denial on one side
@@ -565,6 +631,9 @@ def _materiality_override(llm_type: str, sa: Signal, sb: Signal,
     left to the classifier. This is a veto, not a classifier: it can only
     turn direct/inferential into false_positive, never the reverse.
     """
+    if llm_type == "matching":
+        return _near_value_promotion(focused_a, focused_b, time_delta,
+                                     time_pair, count_best, bounded)
     if llm_type not in ("direct", "inferential"):
         return None
     if sa.question or sb.question:
@@ -584,6 +653,8 @@ def _materiality_override(llm_type: str, sa: Signal, sb: Signal,
         return None
     if time_delta is not None and time_delta <= TIME_TOL_SMALL:
         if bounded:
+            return None
+        if not _time_is_the_dispute(focused_a, focused_b):
             return None
         if count_best and count_best[0] > 0.5:
             return None
@@ -655,7 +726,7 @@ def score_pair(text_a: str, text_b: str, llm_type: str,
     count_best = _count_delta(sa, sb)
     bounded = _is_bounded(focused_a) or _is_bounded(focused_b)
     guard = _materiality_override(llm_type, sa, sb, time_delta, time_pair,
-                                  count_best, bounded)
+                                  count_best, bounded, focused_a, focused_b)
     final_type = guard["to"] if guard else llm_type
     overridden = bool(guard)
 

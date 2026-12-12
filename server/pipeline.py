@@ -1141,6 +1141,8 @@ def _settle_type(seen: list[str], adjudicated: str | None) -> str:
     if adjudicated == "matching" and any(t in ("direct", "inferential")
                                          for t in seen):
         return _conservative_type(seen)
+    if adjudicated == "matching" and "false_positive" in seen:
+        return "false_positive"
     return adjudicated
 
 

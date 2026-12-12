@@ -8,7 +8,8 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from server.confidence import (  # noqa: E402
-    analyze_statement, score_pair, _time_delta_minutes)
+    analyze_statement, is_non_answer, near_value_fact, score_pair,
+    _time_delta_minutes)
 from server.parser import parse_transcript  # noqa: E402
 
 FAILURES = []
@@ -251,6 +252,71 @@ check("a bare 'no' counts as a denial",
           for f in bare_no["breakdown"])
       and bare_no["score"] >= 55,
       (bare_no["score"], bare_no["breakdown"]))
+
+same_time_place = score_pair(
+    "I checked on Mr Ellery at two o'clock and he was asleep.",
+    "at 02:00 I was in the staff room and did not go on the floor until three.",
+    "inferential",
+    quote_a="checked on Mr Ellery at two o'clock",
+    quote_b="at 02:00 I was in the staff room")
+check("an identical clock time does not demote a location conflict",
+      same_time_place["type"] == "inferential"
+      and not same_time_place["overridden"],
+      (same_time_place["type"], same_time_place["override_reason"]))
+
+clock_only = score_pair(
+    "I signed it at about half past two.",
+    "The register shows I signed at 2:34 p.m.",
+    "direct",
+    quote_a="about half past two",
+    quote_b="2:34 p.m.")
+check("a dispute that is only the clock time is demoted to imprecision",
+      clock_only["type"] == "false_positive"
+      and clock_only["overridden"],
+      (clock_only["type"], clock_only["override_reason"]))
+
+check("a caveat inside a substantive answer is not a non-answer",
+      not is_non_answer("I signed it at about half past two, though I would "
+                        "not swear to the exact minute.")
+      and is_non_answer("I would not swear to the minute for any of it.")
+      and is_non_answer("I do not recall whether anyone else was there."),
+      (is_non_answer("I signed it at about half past two, though I would not "
+                     "swear to the exact minute."),
+       is_non_answer("I would not swear to the minute for any of it.")))
+
+still_moving = score_pair(
+    "I called the signaller at 06:44, while the train was still moving",
+    "The clock in the signaller's log shows my call at 06:42 that morning.",
+    "direct",
+    quote_a="I called the signaller at 06:44, while the train was still moving",
+    quote_b="The clock in the signaller's log shows my call at 06:42 that morning.")
+check("'still moving' is not a time bound, so a 2-minute gap demotes",
+      still_moving["type"] == "false_positive"
+      and still_moving["guard"]["kind"] == "near_time",
+      (still_moving["type"], still_moving.get("guard")))
+
+promoted = score_pair(
+    "I looked at the clock in the cab as I passed the signal: about quarter to seven.",
+    "I called the signaller at 06:44, while the train was still moving.",
+    "matching",
+    quote_a="about quarter to seven",
+    quote_b="I called the signaller at 06:44")
+check("agreement about a near-identical time is imprecision, not matching",
+      promoted["type"] == "false_positive"
+      and promoted["guard"]["from"] == "matching",
+      (promoted["type"], promoted.get("guard")))
+
+check("the near-value sweep pairs a hedged time with a precise one",
+      bool(near_value_fact("I looked at the clock as I passed the signal: "
+                           "about quarter to seven.",
+                           "The clock in the signaller's log shows my call "
+                           "at 06:42 that morning."))
+      and near_value_fact("I do not recall whether anyone else was there.",
+                          "The register is kept in the top drawer.") is None,
+      (near_value_fact("I looked at the clock as I passed the signal: about "
+                       "quarter to seven.",
+                       "The clock in the signaller's log shows my call at "
+                       "06:42 that morning.")))
 
 print()
 if FAILURES:

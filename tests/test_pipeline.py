@@ -472,6 +472,8 @@ async def main() -> None:
           == "inferential"
           and pipeline._settle_type(["false_positive", "matching"],
                                     "false_positive") == "false_positive"
+          and pipeline._settle_type(["false_positive", "matching"],
+                                    "matching") == "false_positive"
           and pipeline._settle_type(["direct", "matching"], None) == "direct",
           [pipeline._settle_type(["inferential", "matching"], "matching"),
            pipeline._settle_type(["direct", "matching"], "matching"),
