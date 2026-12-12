@@ -918,6 +918,286 @@ function exportAudit() {
   toast("Audit file downloaded");
 }
 
+/* --------------------------- settings drawer --------------------------- */
+const BACKEND_META = [
+  { id: "auto", title: "Auto", hint: "Prefer the Claude Code CLI, then a reachable OpenCode server, then an Anthropic key." },
+  { id: "claude", title: "Claude Code CLI", hint: "Uses the `claude` login already on this machine. No key needed." },
+  { id: "anthropic", title: "Anthropic API", hint: "A direct API key, billed to your Anthropic account." },
+  { id: "opencode", title: "OpenCode", hint: "A local `opencode serve` instance, or any reachable server URL." },
+];
+
+let cfg = null;
+let draftBackend = "auto";
+const keyDraft = { anthropic: "", opencode: "" };
+const clearing = { anthropic: false, opencode: false };
+
+function backendTitle(id) {
+  const meta = BACKEND_META.find((b) => b.id === id);
+  return meta ? meta.title : id;
+}
+
+function targetBackend() {
+  if (draftBackend !== "auto") return draftBackend;
+  const eff = (cfg && cfg.effective && cfg.effective.backend) || "claude";
+  return eff === "none" ? "claude" : eff;
+}
+
+function backendFlag(id) {
+  const av = (cfg && cfg.effective && cfg.effective.available) || {};
+  if (id === "auto") return ["", "at run time"];
+  if (id === "claude") return av.claude ? ["ok", "cli found"] : ["bad", "not on path"];
+  if (id === "anthropic") {
+    if (cfg.settings.anthropic.has_api_key) return ["ok", "key saved"];
+    if (cfg.env.anthropic_key) return ["ok", "env key"];
+    return ["bad", "no key"];
+  }
+  return av.opencode ? ["ok", "reachable"] : ["bad", "not answering"];
+}
+
+function defaultModel(backend, tier) {
+  if (backend === "claude") return "CLI default";
+  if (backend === "anthropic") {
+    return tier === "fast" ? "claude-haiku-4-5" : "claude-sonnet-4-5";
+  }
+  return "opencode/claude-haiku-5-5";
+}
+
+function captureKeys() {
+  const a = $("#anthropicKey");
+  if (a) keyDraft.anthropic = a.value;
+  const o = $("#opencodeKey");
+  if (o) keyDraft.opencode = o.value;
+}
+
+function credHtml(target) {
+  const st = cfg.settings;
+  if (target === "claude") {
+    return `<p class="settings-hint">Sworn runs the local <span class="mono">claude -p</span> command with your existing login. Install it once with <span class="mono">npm i -g @anthropic-ai/claude-code</span> and sign in with <span class="mono">claude</span>.</p>`;
+  }
+  if (target === "anthropic") {
+    const saved = st.anthropic.has_api_key;
+    const note = clearing.anthropic
+      ? `<p class="settings-hint">The saved key is removed when you save.</p>` : "";
+    return `<label class="field">
+        <span class="field-label">API key${saved ? `<em class="saved-tag">${esc(st.anthropic.api_key_hint)}</em>` : ""}</span>
+        <input id="anthropicKey" type="password" autocomplete="off" spellcheck="false"
+               placeholder="${saved ? "Saved — leave blank to keep" : "sk-ant-…"}"
+               value="${esc(keyDraft.anthropic)}">
+      </label>
+      ${saved ? `<div class="key-row"><button type="button" id="clearAnthKey" class="link">Remove saved key</button></div>` : ""}
+      ${note}
+      ${cfg.env.anthropic_key && !saved ? `<p class="settings-hint">An <span class="mono">ANTHROPIC_API_KEY</span> from the environment is in use. A saved key takes precedence.</p>` : ""}
+      <details class="cred-details"><summary>Advanced — API base URL</summary>
+        <label class="field"><span class="field-label">Base URL<em>optional</em></span>
+          <input id="anthropicBase" placeholder="https://api.anthropic.com" autocomplete="off" spellcheck="false"
+                 value="${esc(st.anthropic.base_url || "")}"></label>
+      </details>`;
+  }
+  if (target === "opencode") {
+    const savedKey = st.opencode.has_api_key;
+    const savedPw = st.opencode.has_password;
+    return `<label class="field">
+        <span class="field-label">Server URL</span>
+        <input id="opencodeUrl" placeholder="http://127.0.0.1:4096" autocomplete="off" spellcheck="false"
+               value="${esc(st.opencode.server_url || "")}">
+      </label>
+      <label class="field">
+        <span class="field-label">API key<em>optional</em>${savedKey ? `<em class="saved-tag">${esc(st.opencode.api_key_hint)}</em>` : ""}</span>
+        <input id="opencodeKey" type="password" autocomplete="off" spellcheck="false"
+               placeholder="${savedKey ? "Saved — leave blank to keep" : "Bearer token, if your server requires one"}"
+               value="${esc(keyDraft.opencode)}">
+      </label>
+      ${savedKey ? `<div class="key-row"><button type="button" id="clearOcKey" class="link">Remove saved key</button></div>` : ""}
+      <details class="cred-details"><summary>Advanced — basic auth</summary>
+        <div class="cred-row">
+          <label class="field"><span class="field-label">Username</span>
+            <input id="opencodeUser" autocomplete="off" value="${esc(st.opencode.username || "")}"></label>
+          <label class="field"><span class="field-label">Password${savedPw ? `<em class="saved-tag">saved</em>` : ""}</span>
+            <input id="opencodePw" type="password" autocomplete="new-password"
+                   placeholder="${savedPw ? "Leave blank to keep" : "only if required"}"></label>
+        </div>
+      </details>`;
+  }
+  return "";
+}
+
+function renderSettings() {
+  const target = targetBackend();
+  $("#backendOptions").innerHTML = BACKEND_META.map((b) => {
+    const [cls, flag] = backendFlag(b.id);
+    const on = draftBackend === b.id;
+    return `<label class="opt${on ? " is-on" : ""}" data-backend="${b.id}">
+      <input type="radio" name="backend" value="${b.id}"${on ? " checked" : ""}>
+      <span class="opt-body">
+        <span class="opt-title">${b.title}</span>
+        <span class="opt-hint">${b.hint}</span>
+      </span>
+      <span class="opt-flag ${cls}">${flag}</span>
+    </label>`;
+  }).join("");
+
+  $$("#backendOptions .opt").forEach((el) => el.addEventListener("click", () => {
+    captureKeys();
+    draftBackend = el.dataset.backend;
+    clearing.anthropic = clearing.opencode = false;
+    renderSettings();
+  }));
+
+  $("#credFields").innerHTML = credHtml(target);
+
+  const clearA = $("#clearAnthKey");
+  if (clearA) clearA.addEventListener("click", () => {
+    clearing.anthropic = true;
+    keyDraft.anthropic = "";
+    renderSettings();
+  });
+  const clearO = $("#clearOcKey");
+  if (clearO) clearO.addEventListener("click", () => {
+    clearing.opencode = true;
+    keyDraft.opencode = "";
+    renderSettings();
+  });
+
+  const st = cfg.settings[target] || {};
+  $("#modelTarget").textContent = backendTitle(target);
+  $("#modelPrimary").value = st.primary_model || "";
+  $("#modelFast").value = st.fast_model || "";
+  $("#modelPrimary").placeholder = defaultModel(target, "primary");
+  $("#modelFast").placeholder = defaultModel(target, "fast");
+  loadModels(target);
+}
+
+async function loadModels(backend) {
+  try {
+    const r = await fetch(`/api/models?backend=${encodeURIComponent(backend)}`);
+    const j = await r.json();
+    $("#modelList").innerHTML = (j.models || [])
+      .map((m) => `<option value="${esc(m.id)}">${esc(m.label || m.id)}</option>`).join("");
+    $("#modelNote").textContent = j.note
+      || `${(j.models || []).length} models offered — any model id can be typed.`;
+  } catch {
+    $("#modelNote").textContent = "Model list unavailable; type a model id.";
+  }
+}
+
+function showTest(ok, text) {
+  const el = $("#testResult");
+  el.className = "test-result" + (ok === true ? " ok" : ok === false ? " bad" : "");
+  el.textContent = text;
+}
+
+async function runTest() {
+  showTest(null, "Testing the selected model…");
+  try {
+    const r = await fetch("/api/settings/test", { method: "POST" });
+    const j = await r.json();
+    showTest(!!j.ok, j.ok
+      ? `Connected · ${j.backend} · ${j.ms} ms`
+      : `Failed · ${j.detail}`);
+  } catch (e) {
+    showTest(false, `Failed · ${e.message}`);
+  }
+}
+
+function collectSettings() {
+  const target = targetBackend();
+  const payload = { backend: draftBackend };
+  const models = {
+    primary_model: $("#modelPrimary").value.trim(),
+    fast_model: $("#modelFast").value.trim(),
+  };
+  if (target === "claude") payload.claude = models;
+  if (target === "anthropic") {
+    const anth = { ...models, base_url: ($("#anthropicBase") || {}).value?.trim() || "" };
+    const key = $("#anthropicKey");
+    if (clearing.anthropic) anth.api_key = "";
+    else if (key && key.value.trim()) anth.api_key = key.value.trim();
+    payload.anthropic = anth;
+  }
+  if (target === "opencode") {
+    const oc = { ...models, server_url: ($("#opencodeUrl") || {}).value?.trim() || "" };
+    const key = $("#opencodeKey");
+    if (clearing.opencode) oc.api_key = "";
+    else if (key && key.value.trim()) oc.api_key = key.value.trim();
+    const user = $("#opencodeUser");
+    if (user) oc.username = user.value.trim();
+    const pw = $("#opencodePw");
+    if (pw && pw.value) oc.password = pw.value;
+    payload.opencode = oc;
+  }
+  return payload;
+}
+
+async function saveSettings(thenTest) {
+  const payload = collectSettings();
+  const save = $("#btnSaveSettings");
+  const test = $("#btnTest");
+  save.disabled = test.disabled = true;
+  try {
+    const r = await fetch("/api/settings", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || `Server returned ${r.status}`);
+    cfg = j;
+    keyDraft.anthropic = keyDraft.opencode = "";
+    clearing.anthropic = clearing.opencode = false;
+    renderSettings();
+    checkHealth();
+    toast("Model settings saved");
+    if (thenTest) await runTest();
+    else showTest(true, `Saved · ${j.effective.label}`);
+  } catch (e) {
+    showTest(false, `Not saved · ${e.message}`);
+  } finally {
+    save.disabled = test.disabled = false;
+  }
+}
+
+async function loadSettings() {
+  cfg = null;
+  $("#credFields").innerHTML = `<p class="settings-hint">Reading settings…</p>`;
+  try {
+    const r = await fetch("/api/settings");
+    cfg = await r.json();
+    draftBackend = cfg.settings.backend || "auto";
+    keyDraft.anthropic = keyDraft.opencode = "";
+    clearing.anthropic = clearing.opencode = false;
+    renderSettings();
+  } catch (e) {
+    showTest(false, `Could not read settings: ${e.message}`);
+  }
+}
+
+async function openSettings() {
+  $("#settingsOverlay").classList.remove("hidden");
+  showTest(null, "");
+  await loadSettings();
+}
+
+function closeSettings() {
+  $("#settingsOverlay").classList.add("hidden");
+}
+
+$("#backendBadge").addEventListener("click", openSettings);
+$("#btnCloseSettings").addEventListener("click", closeSettings);
+$("#settingsOverlay").addEventListener("click", (e) => {
+  if (e.target === $("#settingsOverlay")) closeSettings();
+});
+$("#settingsForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  saveSettings(false);
+});
+$("#btnTest").addEventListener("click", () => saveSettings(true));
+$("#btnModels").addEventListener("click", () => loadModels(targetBackend()));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#settingsOverlay").classList.contains("hidden")) {
+    closeSettings();
+  }
+});
+
 /* ------------------------------ boot ------------------------------ */
 $("#btnSync").classList.add("is-on");
 checkHealth();

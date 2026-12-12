@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2317140F'/%3E%3Cpath d='M16 7v18M9 12h14M9 12l-3 7a3.5 3.5 0 0 0 7 0zM23 12l-3 7a3.5 3.5 0 0 0 7 0z' fill='none' stroke='%23C08A1E' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2324160B'/%3E%3Cpath d='M16 7v18M9 12h14M9 12l-3 7a3.5 3.5 0 0 0 7 0zM23 12l-3 7a3.5 3.5 0 0 0 7 0z' fill='none' stroke='%23D6B463' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
 
@@ -26,9 +26,11 @@
   </nav>
 
   <div class="head-tools">
-    <span id="backendBadge" class="status-pill" title="Model backend used for classification">
+    <button id="backendBadge" class="status-pill status-btn" aria-haspopup="dialog"
+            title="Choose backend, credentials and models">
       <span class="dot"></span><span id="backendText">…</span>
-    </span>
+      <span class="pill-caret" aria-hidden="true">▾</span>
+    </button>
     <span id="sessionCount" class="status-pill quiet hidden"></span>
 
     <div id="matterBlock" class="matter hidden">
@@ -58,6 +60,58 @@
     </div>
     <div id="sessionsList" class="sessions-list"></div>
     <p id="sessionsEmpty" class="drawer-empty hidden">No reviews yet. Complete an analysis and it will be filed here.</p>
+  </div>
+</div>
+
+<div id="settingsOverlay" class="overlay hidden" role="dialog" aria-modal="true"
+     aria-label="Backend and model settings">
+  <div class="drawer drawer-settings">
+    <div class="drawer-head">
+      <div>
+        <p class="kicker">Configuration</p>
+        <h3 class="drawer-title">Backend &amp; models</h3>
+        <p class="drawer-sub">Choose how Sworn reaches a model, enter a key, and set the model used for each pass. Applies to the next analysis.</p>
+      </div>
+      <button id="btnCloseSettings" class="icon-btn" aria-label="Close settings">×</button>
+    </div>
+
+    <form id="settingsForm" class="settings-form" novalidate>
+      <fieldset class="settings-block">
+        <legend class="settings-label">Backend</legend>
+        <div id="backendOptions" class="opt-list"></div>
+      </fieldset>
+
+      <div class="settings-block">
+        <p class="settings-label">Credentials</p>
+        <div id="credFields" class="cred-fields"></div>
+      </div>
+
+      <div class="settings-block">
+        <div class="settings-label-row">
+          <p class="settings-label">Models <span id="modelTarget" class="settings-target"></span></p>
+          <button type="button" id="btnModels" class="link">Refresh list</button>
+        </div>
+        <div class="model-grid">
+          <label class="field">
+            <span class="field-label">Classification <em>primary</em></span>
+            <input id="modelPrimary" list="modelList" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field">
+            <span class="field-label">Screening <em>fast</em></span>
+            <input id="modelFast" list="modelList" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <datalist id="modelList"></datalist>
+        <p id="modelNote" class="settings-hint"></p>
+      </div>
+
+      <div class="settings-foot">
+        <button type="submit" id="btnSaveSettings" class="btn btn-solid">Save settings</button>
+        <button type="button" id="btnTest" class="btn btn-quiet">Save &amp; test</button>
+        <span id="testResult" class="test-result" role="status" aria-live="polite"></span>
+      </div>
+      <p class="settings-note">Keys are kept in <span class="mono">data/settings.json</span> with owner-only permissions, never logged, and sent only to the provider you select.</p>
+    </form>
   </div>
 </div>
 
@@ -98,20 +152,20 @@
               <path d="M88 158 q-6 0 -6 5 M332 158 q6 0 6 5" stroke-width="3"/>
 
               <!-- fulcrum -->
-              <path d="M210 150 l-12 -14 l12 -12 l12 12 z" fill="#C08A1E" stroke="none"/>
-              <circle cx="210" cy="136" r="4.5" fill="#BE4B18" stroke="none"/>
+              <path d="M210 150 l-12 -14 l12 -12 l12 12 z" fill="#B08A3C" stroke="none"/>
+              <circle cx="210" cy="136" r="4.5" fill="#8E3B22" stroke="none"/>
 
               <!-- chains + pans, left -->
               <path d="M94 160 L64 268 M94 160 L124 268" stroke-width="2.2"/>
-              <path d="M52 268 q42 34 84 0" fill="#C08A1E" fill-opacity=".28"/>
+              <path d="M52 268 q42 34 84 0" fill="#B08A3C" fill-opacity=".28"/>
               <path d="M58 272 q36 26 72 0" stroke-width="2"/>
-              <circle cx="94" cy="160" r="4" fill="#17140F" stroke="none"/>
+              <circle cx="94" cy="160" r="4" fill="#1E140A" stroke="none"/>
 
               <!-- chains + pans, right -->
               <path d="M326 160 L296 268 M326 160 L356 268" stroke-width="2.2"/>
-              <path d="M284 268 q42 34 84 0" fill="#BE4B18" fill-opacity=".24"/>
+              <path d="M284 268 q42 34 84 0" fill="#8E3B22" fill-opacity=".24"/>
               <path d="M290 272 q36 26 72 0" stroke-width="2"/>
-              <circle cx="326" cy="160" r="4" fill="#17140F" stroke="none"/>
+              <circle cx="326" cy="160" r="4" fill="#1E140A" stroke="none"/>
             </g>
 
             <g class="scribble">
