@@ -184,11 +184,19 @@ def _fake_classify(prompt: str) -> dict | list:
     return _classify_block(prompt)
 
 
-def _fake_double_check(prompt: str) -> dict:
+def _verify_block(block: str) -> dict:
     """The verify pass re-derives the scripted type from the record."""
-    item = _classify_block("")
-    if _kind_from_text(prompt):
-        item = _classify_block(f"Screening reason: {_kind_from_text(prompt)}")
+    blob = " ".join(re.findall(r'Witness answered: "(.*)"', block))
+    kind = ""
+    if "never spoke to the foreman" in blob:
+        kind = "foreman"
+    elif "never signed the permit" in blob:
+        kind = "permit"
+    elif "left before three" in blob:
+        kind = "leave"
+    elif "2:50" in blob or "2:47" in blob:
+        kind = "near_time"
+    item = _classify_block(f"Screening reason: {kind}" if kind else "")
     t = item["type"]
     return {
         "same_fact": "no" if t == "false_positive" else "yes",
@@ -199,10 +207,39 @@ def _fake_double_check(prompt: str) -> dict:
     }
 
 
-def _fake_adjudicate(prompt: str) -> dict:
+def _fake_double_check(prompt: str) -> dict | list:
+    """Single and batched verify calls re-derive the scripted type."""
+    if "Below are the" in prompt:
+        blocks = re.findall(
+            r"\nITEM (\d+)\n(.*?)(?=\n\nITEM \d+\n|\n\nReturn ONLY)",
+            prompt, re.S)
+        out = []
+        for index, block in blocks:
+            item = _verify_block(block)
+            item["index"] = int(index)
+            out.append(item)
+        return out
+    return _verify_block(prompt)
+
+
+def _fake_adjudicate(prompt: str) -> dict | list:
+    if "Below are the" in prompt:
+        blocks = re.findall(
+            r"\nITEM (\d+)\n(.*?)(?=\n\nITEM \d+\n|\n\nReturn ONLY)",
+            prompt, re.S)
+        out = []
+        for index, block in blocks:
+            item = _adjudicate_block(block)
+            item["index"] = int(index)
+            out.append(item)
+        return out
+    return _adjudicate_block(prompt)
+
+
+def _adjudicate_block(block: str) -> dict:
     item = _classify_block("")
-    if _kind_from_text(prompt):
-        item = _classify_block(f"Screening reason: {_kind_from_text(prompt)}")
+    if _kind_from_text(block):
+        item = _classify_block(f"Screening reason: {_kind_from_text(block)}")
     t = item["type"]
     item["same_fact"] = "no" if t == "false_positive" else "yes"
     item["both_true_possible"] = "yes" if t == "false_positive" else "no"

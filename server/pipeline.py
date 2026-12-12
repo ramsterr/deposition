@@ -31,6 +31,8 @@ LLM_CONCURRENCY = int(os.environ.get("LLM_CONCURRENCY", "6"))
 PAIR_CHUNK = int(os.environ.get("PAIR_CHUNK", "48"))       # assertions per pairing window
 EXTRACT_CHUNK = int(os.environ.get("EXTRACT_CHUNK", "28"))  # witness turns per extraction call
 CLASSIFY_BATCH = int(os.environ.get("CLASSIFY_BATCH", "6"))  # candidates per classify call
+VERIFY_BATCH = int(os.environ.get("VERIFY_BATCH", "6"))    # candidates per verify call
+ADJUDICATE_BATCH = int(os.environ.get("ADJUDICATE_BATCH", "4"))  # disputes per adjudicate call
 MAX_CANDIDATES = int(os.environ.get("MAX_CANDIDATES", "96"))
 NEAR_VALUE_CAP = int(os.environ.get("NEAR_VALUE_CAP", "12"))
 PIPELINE_STRICT = os.environ.get("PIPELINE_STRICT", "1").strip().lower() \
@@ -228,19 +230,8 @@ Shared fact: {fact}"""
 # explicit questions instead of "pick a label". Batch classification skims;
 # a question-first re-ask catches the two failure modes the logs showed:
 # imprecision promoted to a conflict, and a real conflict dismissed.
-VERIFY_PROMPT = """You are double-checking one proposed conflict between two sworn statements
-from the SAME witness, given at DIFFERENT deposition sessions. Answer the
-four questions in order, then give the final type. Judge only from the two
-full answers below.
-
-SESSION 1 ({name_a}) - under question: {q_a}
-Witness answered: "{a_text}"
-
-SESSION 2 ({name_b}) - under question: {q_b}
-Witness answered: "{b_text}"
-
-Candidate: "{claim_a}" vs "{claim_b}"
-Proposed shared fact: {fact}
+VERIFY_RULES = """Answer the four questions in order, then give the final type.
+Judge only from the two full answers in front of you.
 
 Q1 SAME FACT - Do both statements speak to the same fact (same act, time,
 place, count, or actor)? If they are about different events that merely
@@ -274,7 +265,21 @@ Rules:
 Choosing between the two non-conflict types: matching means the statements
 never conflicted (they agree, or they concern different events);
 false_positive means they describe the same event and differ only by an
-estimate. Do not send an agreeing pair to false_positive.
+estimate. Do not send an agreeing pair to false_positive."""
+
+VERIFY_PROMPT = """You are double-checking one proposed conflict between two sworn statements
+from the SAME witness, given at DIFFERENT deposition sessions.
+
+SESSION 1 ({name_a}) - under question: {q_a}
+Witness answered: "{a_text}"
+
+SESSION 2 ({name_b}) - under question: {q_b}
+Witness answered: "{b_text}"
+
+Candidate: "{claim_a}" vs "{claim_b}"
+Proposed shared fact: {fact}
+
+{rules}
 
 Return ONLY JSON:
 {{"same_fact": "yes"|"no",
@@ -282,6 +287,34 @@ Return ONLY JSON:
   "visible_on_face": "yes"|"no",
   "is_imprecision": "yes"|"no",
   "type": "direct"|"inferential"|"false_positive"|"matching"}}"""
+
+VERIFY_BATCH_PROMPT = """You are double-checking {n} proposed conflicts between sworn statements
+from the SAME witness, given at DIFFERENT deposition sessions. The candidates
+are independent: judge each one on its own evidence, only from the two full
+answers in its item.
+
+{rules}
+
+Below are the {n} candidates. For each item, SESSION 1 and SESSION 2 give
+the full question and answer the two assertions came from.
+
+{items}
+
+Return ONLY a JSON array with exactly one object per item, in item order:
+[{{"index": <item number, 1-{n}>,
+   "same_fact": "yes"|"no",
+   "both_true_possible": "yes"|"no",
+   "visible_on_face": "yes"|"no",
+   "is_imprecision": "yes"|"no",
+   "type": "direct"|"inferential"|"false_positive"|"matching"}}]"""
+
+VERIFY_ITEM_PROMPT = """ITEM {k}
+SESSION 1 ({name_a}) - under question: {q_a}
+Witness answered: "{a_text}"
+SESSION 2 ({name_b}) - under question: {q_b}
+Witness answered: "{b_text}"
+Candidate: "{claim_a}" vs "{claim_b}"
+Proposed shared fact: {fact}"""
 
 ADJUDICATE_PROMPT = """Two independent analyses of the same candidate conflict between sworn
 statements from ONE witness disagreed. You are the tie-breaker. Read the two
@@ -319,7 +352,50 @@ Return ONLY JSON:
   "conflict_point": "<one sentence naming the fact in conflict>",
   "explanation": "<2-4 sentences, quoting the exact conflicting words>",
   "quote_a": "<short verbatim quote from the SESSION 1 answer>",
-  "quote_b": "<short verbatim quote from the SESSION 2 answer>"}}"""
+   "quote_b": "<short verbatim quote from the SESSION 2 answer>"}}"""
+
+ADJUDICATE_BATCH_PROMPT = """Two independent analyses of {n} candidate conflicts between sworn
+statements from ONE witness disagreed. You are the tie-breaker for each. The
+candidates are independent: decide each one on its own evidence.
+
+Below are the {n} disputed candidates. For each item, SESSION 1 and SESSION 2
+give the full question and answer the two assertions came from, followed by
+both verdicts.
+
+{items}
+
+Decide the fact for yourself first: can both statements be true at once, and
+if not, is the contradiction on the face of the words or does it take a step
+of reasoning? Then pick the verdict that matches the facts. If neither pass
+read the record correctly, give your own.
+
+Rules: a denial against an affirmation of the same fact is direct; an
+incompatibility that only appears when you connect the statements is
+inferential; estimates or hedges about the same event are false_positive;
+statements that agree, repeat, or concern different events are matching
+(no conflict at all). Never dismiss a real conflict because both statements
+could be true in some contrived scenario.
+
+Return ONLY a JSON array with exactly one object per item, in item order:
+[{{"index": <item number, 1-{n}>,
+   "same_fact": "yes"|"no",
+   "both_true_possible": "yes"|"no",
+   "visible_on_face": "yes"|"no",
+   "type": "direct"|"inferential"|"false_positive"|"matching",
+   "conflict_point": "<one sentence naming the fact in conflict>",
+   "explanation": "<2-4 sentences, quoting the exact conflicting words>",
+   "quote_a": "<short verbatim quote from the SESSION 1 answer>",
+   "quote_b": "<short verbatim quote from the SESSION 2 answer>"}}]"""
+
+ADJUDICATE_ITEM_PROMPT = """ITEM {k}
+SESSION 1 ({name_a}) - under question: {q_a}
+Witness answered: "{a_text}"
+SESSION 2 ({name_b}) - under question: {q_b}
+Witness answered: "{b_text}"
+Candidate: "{claim_a}" vs "{claim_b}"
+Proposed shared fact: {fact}
+PASS 1 verdict: {verdict_a}
+PASS 2 verdict: {verdict_b}"""
 
 
 def _turn_ref(t: Transcript, seq: int) -> dict:
@@ -458,7 +534,13 @@ def _assertion_by_turn(assertions: dict, transcript_idx: int) -> list[dict]:
 async def _pair_candidates(transcripts: list[Transcript], assertions: dict,
                            progress: Callable, sem: asyncio.Semaphore,
                            stats: dict) -> list[dict]:
-    """Pass 2: cross-session candidate conflict pairs, exhaustive over windows."""
+    """Pass 2: cross-session candidate conflict pairs, exhaustive over windows.
+
+    One window per (session pair, chunk pair). A window that merged several
+    later sessions into one list was tried and reverted: screening recall
+    dropped (kestrel candidates 43 -> 23, planted conflicts never generated),
+    and an undetected conflict costs more than a pairing call.
+    """
     candidates: list[dict] = []
     seen: set[tuple[str, str]] = set()
     jobs = []
@@ -761,40 +843,97 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
                   for f in out}
 
     # ---- Pass B: independent re-examination of EVERY candidate ----------
-    # A batch pass skims. Each candidate is re-asked singly with four
-    # explicit questions (same fact / both true / face vs inference /
-    # imprecision). Agreement between the passes is kept as-is; disagreement
-    # goes to a tie-breaker prompt that sees both verdicts. One pass can
-    # never be the sole authority for a label again.
+    # A batch pass skims. Each candidate is re-asked with four explicit
+    # questions (same fact / both true / face vs inference / imprecision),
+    # VERIFY_BATCH at a time; anything a batch call fails to return is
+    # re-run singly, so a batch failure can never silently lose a verdict.
+    # Agreement between the passes is kept as-is; disagreement goes to a
+    # tie-breaker prompt that sees both verdicts. One pass can never be the
+    # sole authority for a label again.
     if out:
         progress(detail="independent second pass over every candidate")
 
-        async def verify_one(i: int):
+        def _valid_verify(res: Any) -> bool:
+            return isinstance(res, dict) and bool(_norm_type(res.get("type")))
+
+        async def verify_batch(batch: list[int]) -> dict[int, dict]:
+            items = "\n\n".join(
+                VERIFY_ITEM_PROMPT.format(k=k, **ctxs[i])
+                for k, i in enumerate(batch, start=1))
+            prompt = VERIFY_BATCH_PROMPT.format(
+                n=len(batch), rules=VERIFY_RULES, items=items)
+            async with sem:
+                stats["calls"] += 1
+                try:
+                    res = await llm.ask_json(prompt, ANALYST_SYSTEM,
+                                             tier="primary")
+                except Exception as e:  # noqa: BLE001 - items retried singly
+                    stats["llm_failures"] += 1
+                    logger.error("verify batch failed items=%s: %s",
+                                 batch, e)
+                    return {}
+            if not isinstance(res, list):
+                stats["llm_failures"] += 1
+                logger.error("verify batch returned %s, not an array",
+                             type(res).__name__)
+                return {}
+            results: dict[int, dict] = {}
+            for item in res:
+                if not isinstance(item, dict) or not _valid_verify(item):
+                    continue
+                try:
+                    idx = int(item.get("index", -1))
+                except (TypeError, ValueError):
+                    continue
+                if 1 <= idx <= len(batch):
+                    results[batch[idx - 1]] = item
+            if not results and len(res) == len(batch):
+                # model ignored the index field but kept order - accept it
+                if all(_valid_verify(it) for it in res):
+                    results = {batch[k]: res[k] for k in range(len(batch))}
+            return results
+
+        async def verify_one(i: int) -> tuple[int, dict | None]:
             ctx = ctxs[i]
-            key = (ctx["assertion_a"], ctx["assertion_b"])
-            if key not in out_by_ids:
-                return key, None, None
             async with sem:
                 stats["calls"] += 1
                 try:
                     res = await llm.ask_json(
-                        VERIFY_PROMPT.format(**ctx), ANALYST_SYSTEM,
-                        tier="primary")
+                        VERIFY_PROMPT.format(rules=VERIFY_RULES, **ctx),
+                        ANALYST_SYSTEM, tier="primary")
                 except Exception as e:  # noqa: BLE001 - handled below
                     stats["llm_failures"] += 1
-                    logger.error("verify pass failed %s: %s",
+                    logger.error("verify item failed %s: %s",
                                  ctx["assertion_a"], e)
                     res = None
-            if isinstance(res, dict) and _norm_type(res.get("type")):
-                return key, _norm_type(res["type"]), res
-            logger.warning("verify pass unreadable for %s/%s; single-pass "
+            if not _valid_verify(res):
+                logger.warning("verify item unreadable for %s/%s; single-pass "
                            "verdict stands", ctx["assertion_a"],
                            ctx["assertion_b"])
-            return key, None, res
+                return i, None
+            return i, res
 
-        verify_results = await asyncio.gather(
-            *[verify_one(i) for i in range(total)])
-        pass_b = {key: (t, res) for key, t, res in verify_results}
+        to_verify = [i for i in range(total)
+                     if (ctxs[i]["assertion_a"], ctxs[i]["assertion_b"])
+                     in out_by_ids]
+        merged: dict[int, dict] = {}
+        for r in await asyncio.gather(
+                *[verify_batch(b)
+                  for b in _chunk(to_verify, VERIFY_BATCH)]):
+            merged.update(r)
+        missing = [i for i in to_verify if i not in merged]
+        if missing:
+            progress(detail=f"{len(missing)} of {len(to_verify)} candidates "
+                            "need individual verification")
+            for i, res in await asyncio.gather(
+                    *[verify_one(i) for i in missing]):
+                if res is not None:
+                    merged[i] = res
+        pass_b = {}
+        for i, res in merged.items():
+            ctx = ctxs[i]
+            pass_b[(ctx["assertion_a"], ctx["assertion_b"])] = (
+                _norm_type(res.get("type")), res)
 
         disagreements: list[tuple] = []
         for key, f in out_by_ids.items():
@@ -812,46 +951,37 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
                             f"{'s' if len(disagreements) != 1 else ''} "
                             "need adjudication")
 
-            async def adjudicate(item: tuple):
-                key, b_type, b_res = item
+            # a false-positive pass A and a conflict pass B (or the
+            # reverse) must never be settled by picking the softer
+            # label silently; the adjudicator decides on the record.
+            prepared = []
+            for d, (key, b_type, b_res) in enumerate(disagreements):
                 f = out_by_ids[key]
                 i = next(j for j, c in enumerate(ctxs)
                          if (c["assertion_a"], c["assertion_b"]) == key)
-                ctx = ctxs[i]
-                # a false-positive pass A and a conflict pass B (or the
-                # reverse) must never be settled by picking the softer
-                # label silently; the adjudicator decides on the record.
-                async with sem:
-                    stats["calls"] += 1
-                    try:
-                        res = await llm.ask_json(
-                            ADJUDICATE_PROMPT.format(
-                                verdict_a=json.dumps({
-                                    "type": f["type"],
-                                    "both_true_possible":
-                                        f.get("both_true_possible", ""),
-                                    "visible_on_face":
-                                        f.get("visible_on_face", "")}),
-                                verdict_b=json.dumps({
-                                    "type": b_type,
-                                    "same_fact":
-                                        (b_res or {}).get("same_fact", ""),
-                                    "both_true_possible":
-                                        (b_res or {}).get(
-                                            "both_true_possible", ""),
-                                    "visible_on_face":
-                                        (b_res or {}).get(
-                                            "visible_on_face", "")}),
-                                **ctx),
-                            ANALYST_SYSTEM, tier="primary")
-                    except Exception as e:  # noqa: BLE001 - fallback below
-                        stats["llm_failures"] += 1
-                        logger.error("adjudication failed %s: %s",
-                                     f["assertion_ids"], e)
-                        res = None
+                prepared.append({
+                    "d": d, "f": f, "ctx": ctxs[i], "b_type": b_type,
+                    "verdict_a": json.dumps({
+                        "type": f["type"],
+                        "both_true_possible":
+                            f.get("both_true_possible", ""),
+                        "visible_on_face":
+                            f.get("visible_on_face", "")}),
+                    "verdict_b": json.dumps({
+                        "type": b_type,
+                        "same_fact":
+                            (b_res or {}).get("same_fact", ""),
+                        "both_true_possible":
+                            (b_res or {}).get("both_true_possible", ""),
+                        "visible_on_face":
+                            (b_res or {}).get("visible_on_face", "")})})
+
+            def resolve(p: dict, res: Any) -> None:
+                f, b_type, ctx = p["f"], p["b_type"], p["ctx"]
                 if _valid_classification(res):
                     fresh = _assemble_finding(res, ctx)
-                    new_type = _settle_type([f["type"], b_type], fresh["type"])
+                    new_type = _settle_type([f["type"], b_type],
+                                            fresh["type"])
                 else:
                     new_type = _conservative_type([f["type"], b_type])
                     fresh = None
@@ -870,114 +1000,79 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
                 f["type"] = f["model_type"] = new_type
                 f["type_reviewed"] = True
 
-            await asyncio.gather(*[adjudicate(d) for d in disagreements])
-    # ---- Pass B: independent re-examination of EVERY candidate ----------
-    # A batch pass skims. Each candidate is re-asked singly with four
-    # explicit questions (same fact / both true / face vs inference /
-    # imprecision). Agreement between the passes is kept as-is; disagreement
-    # goes to a tie-breaker prompt that sees both verdicts. One pass can
-    # never be the sole authority for a label again.
-    if out:
-        progress(detail="independent second pass over every candidate")
-
-        async def verify_one(i: int):
-            ctx = ctxs[i]
-            async with sem:
-                stats["calls"] += 1
-                try:
-                    res = await llm.ask_json(
-                        VERIFY_PROMPT.format(**ctx), ANALYST_SYSTEM,
-                        tier="primary")
-                except Exception as e:  # noqa: BLE001 - handled below
+            async def adjudicate_batch(batch: list[dict]) -> dict[int, dict]:
+                items = "\n\n".join(
+                    ADJUDICATE_ITEM_PROMPT.format(
+                        k=k, verdict_a=p["verdict_a"],
+                        verdict_b=p["verdict_b"], **p["ctx"])
+                    for k, p in enumerate(batch, start=1))
+                prompt = ADJUDICATE_BATCH_PROMPT.format(
+                    n=len(batch), items=items)
+                async with sem:
+                    stats["calls"] += 1
+                    try:
+                        res = await llm.ask_json(prompt, ANALYST_SYSTEM,
+                                                 tier="primary")
+                    except Exception as e:  # noqa: BLE001 - retried singly
+                        stats["llm_failures"] += 1
+                        logger.error(
+                            "adjudicate batch failed %s: %s",
+                            [p["f"]["assertion_ids"] for p in batch], e)
+                        return {}
+                if not isinstance(res, list):
                     stats["llm_failures"] += 1
-                    logger.error("verify pass failed %s: %s",
-                                 ctx["assertion_a"], e)
-                    res = None
-            if isinstance(res, dict) and _norm_type(res.get("type")):
-                return i, _norm_type(res["type"]), res
-            logger.warning("verify pass unreadable for %s/%s; single-pass "
-                           "verdict stands", ctx["assertion_a"],
-                           ctx["assertion_b"])
-            return i, None, res
+                    logger.error("adjudicate batch returned %s, not an array",
+                                 type(res).__name__)
+                    return {}
+                results: dict[int, dict] = {}
+                for item in res:
+                    if not isinstance(item, dict) \
+                            or not _valid_classification(item):
+                        continue
+                    try:
+                        idx = int(item.get("index", -1))
+                    except (TypeError, ValueError):
+                        continue
+                    if 1 <= idx <= len(batch):
+                        results[batch[idx - 1]["d"]] = item
+                if not results and len(res) == len(batch):
+                    # model ignored the index field but kept order - accept it
+                    if all(_valid_classification(it) for it in res):
+                        results = {batch[k]["d"]: res[k]
+                                   for k in range(len(batch))}
+                return results
 
-        verify_results = await asyncio.gather(
-            *[verify_one(i) for i in range(total)])
-        pass_b = {i: (t, res) for i, t, res in verify_results}
-
-        disagreements: list[int] = []
-        for idx, f in enumerate(list(out)):
-            b_type, b_res = pass_b.get(idx, (None, None))
-            if b_type is None or b_type == f["type"]:
-                f["verified_type"] = f["type"]
-                continue
-            disagreements.append(idx)
-            logger.warning(
-                "classification disagreement on %s: pass A=%s pass B=%s. "
-                "A=%r B=%r", f["assertion_ids"], f["type"], b_type,
-                f["quote_a"], f["quote_b"])
-        if disagreements:
-            progress(detail=f"{len(disagreements)} of {total} candidate"
-                            f"{'s' if len(disagreements) != 1 else ''} "
-                            "need adjudication")
-
-            async def adjudicate(idx: int):
-                f = out[idx]
-                b_type, b_res = pass_b[idx]
-                ctx = ctxs[idx]
-                # a false-positive pass A and a conflict pass B (or the
-                # reverse) must never be settled by picking the softer
-                # label silently; the adjudicator decides on the record.
+            async def adjudicate_one(p: dict) -> tuple[dict, dict | None]:
                 async with sem:
                     stats["calls"] += 1
                     try:
                         res = await llm.ask_json(
                             ADJUDICATE_PROMPT.format(
-                                verdict_a=json.dumps({
-                                    "type": f["type"],
-                                    "both_true_possible":
-                                        f.get("both_true_possible", ""),
-                                    "visible_on_face":
-                                        f.get("visible_on_face", "")}),
-                                verdict_b=json.dumps({
-                                    "type": b_type,
-                                    "same_fact":
-                                        (b_res or {}).get("same_fact", ""),
-                                    "both_true_possible":
-                                        (b_res or {}).get(
-                                            "both_true_possible", ""),
-                                    "visible_on_face":
-                                        (b_res or {}).get(
-                                            "visible_on_face", "")}),
-                                **ctx),
+                                verdict_a=p["verdict_a"],
+                                verdict_b=p["verdict_b"], **p["ctx"]),
                             ANALYST_SYSTEM, tier="primary")
                     except Exception as e:  # noqa: BLE001 - fallback below
                         stats["llm_failures"] += 1
                         logger.error("adjudication failed %s: %s",
-                                     f["assertion_ids"], e)
-                        res = None
-                if _valid_classification(res):
-                    fresh = _assemble_finding(res, ctx)
-                    new_type = _settle_type([f["type"], b_type], fresh["type"])
-                else:
-                    new_type = _conservative_type([f["type"], b_type])
-                    fresh = None
-                    logger.warning(
-                        "adjudication unreadable; conservative fallback %s "
-                        "for %s", new_type, f["assertion_ids"])
-                logger.warning(
-                    "adjudicated %s vs %s -> %s. A=%r B=%r",
-                    f["type"], b_type, new_type,
-                    f["quote_a"], f["quote_b"])
-                if fresh is not None and new_type != f["type"]:
-                    f["conflict_point"] = fresh["conflict_point"]
-                    f["explanation"] = fresh["explanation"]
-                    f["quote_a"] = fresh["quote_a"]
-                    f["quote_b"] = fresh["quote_b"]
-                f["type"] = f["model_type"] = new_type
-                f["type_reviewed"] = True
+                                     p["f"]["assertion_ids"], e)
+                        return p, None
+                return p, res
 
-            await asyncio.gather(*[adjudicate(i) for i in disagreements])
-
+            results: dict[int, dict] = {}
+            for r in await asyncio.gather(
+                    *[adjudicate_batch(b)
+                      for b in _chunk(prepared, ADJUDICATE_BATCH)]):
+                results.update(r)
+            missing = [p for p in prepared if p["d"] not in results]
+            if missing:
+                progress(detail=f"{len(missing)} of {len(disagreements)} "
+                                "disagreements need individual adjudication")
+                for p, res in await asyncio.gather(
+                        *[adjudicate_one(p) for p in missing]):
+                    if res is not None:
+                        results[p["d"]] = res
+            for p in prepared:
+                resolve(p, results.get(p["d"]))
 
     if counter["skipped"] and PIPELINE_STRICT:
         raise RuntimeError(
