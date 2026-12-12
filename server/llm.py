@@ -26,21 +26,59 @@ import base64
 import json
 import os
 import shutil
+import ssl
 import subprocess
 import re
 import time
 import urllib.error
 import urllib.request
+import uuid
 from typing import Any
 
 from . import settings
 
-try:  # trust the OS keychain, matching curl; Pythons own bundle can be stale
-    import truststore
+try:  # the OS keychain, matching curl; Python's own CA bundle can be stale
+    import truststore as _TRUSTSTORE
+except Exception:  # noqa: BLE001 - fall back to certifi or a system bundle
+    _TRUSTSTORE = None  # type: ignore[assignment]
 
-    truststore.inject_into_ssl()
-except Exception:  # noqa: BLE001 - optional, never block the module
-    pass
+_TLS_CONTEXT: Any = None
+_OC_SESSION = f"sworn-{uuid.uuid4().hex}"
+_TLS_BUNDLES = ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt",
+                "/usr/local/etc/openssl/cert.pem",
+                "/opt/homebrew/etc/openssl@3/cert.pem")
+
+
+def _tls_context() -> Any:
+    """A verifying TLS context that shares the OS trust store with curl.
+
+    Python's bundled OpenSSL CA file is often years stale on macOS, so a
+    current issuer (Google Trust Services) fails verification even when the
+    key and network are fine. truststore reads the keychain instead; if it
+    is missing, top up the default context from certifi or a system bundle.
+    """
+    global _TLS_CONTEXT
+    if _TLS_CONTEXT is not None:
+        return _TLS_CONTEXT
+    if _TRUSTSTORE is not None and hasattr(_TRUSTSTORE, "SSLContext"):
+        _TLS_CONTEXT = _TRUSTSTORE.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        return _TLS_CONTEXT
+    ctx = ssl.create_default_context()
+    bundles: list[str] = []
+    try:
+        import certifi
+
+        bundles.append(certifi.where())
+    except Exception:  # noqa: BLE001 - optional
+        pass
+    bundles.extend(p for p in _TLS_BUNDLES if os.path.exists(p))
+    for cafile in bundles:
+        try:
+            ctx.load_verify_locations(cafile=cafile)
+        except Exception:  # noqa: BLE001 - skip unreadable bundles
+            continue
+    _TLS_CONTEXT = ctx
+    return ctx
 
 CLI_TIMEOUT = int(os.environ.get("LLM_TIMEOUT_S", "180"))
 MAX_TOKENS = 6000
@@ -52,7 +90,7 @@ OPENCODE_DEFAULT_FAST = "opencode/claude-haiku-5-5"
 DEFAULT_OPENCODE_URL = "http://127.0.0.1:4096"
 ZEN_BASE = "https://opencode.ai/zen/v1"
 ZEN_GO_BASE = "https://opencode.ai/zen/go/v1"
-OPENCODE_API_DEFAULT = "big-pickle"
+OPENCODE_API_DEFAULTS = {"zen": "big-pickle", "go": "deepseek-v4.1-flash"}
 
 CLAUDE_MODELS = [
     {"id": "sonnet", "label": "Sonnet — Claude Code alias"},
@@ -170,6 +208,41 @@ def _opencode_api_available() -> bool:
     return bool(_opencode_api_key(_opencode_api_section()))
 
 
+def _opencode_api_default(section: dict) -> str:
+    provider = (section.get("provider") or "zen").lower()
+    return OPENCODE_API_DEFAULTS.get(provider, OPENCODE_API_DEFAULTS["zen"])
+
+
+def _opencode_api_probe_model(base: str) -> str:
+    """A model the provider actually lists, so verification tests the key.
+
+    The public catalog costs no tokens; the constant is only a fallback
+    when the catalog cannot be read.
+    """
+    fallback = (OPENCODE_API_DEFAULTS["go"] if base == ZEN_GO_BASE
+                else OPENCODE_API_DEFAULTS["zen"])
+    try:
+        data = _http(f"{base}/models", timeout=8.0)
+        for item in data.get("data") or []:
+            if isinstance(item, dict) and item.get("id"):
+                return item["id"]
+    except Exception:  # noqa: BLE001 - the fallback id is still worth a try
+        pass
+    return fallback
+
+
+def _opencode_api_headers(key: str) -> dict:
+    """Auth plus the stable session id the Go router expects."""
+    return {"authorization": f"Bearer {key}",
+            "x-opencode-session": _OC_SESSION}
+
+
+def _api_error_message(e: LLMHTTPError) -> str:
+    """Pull the human message out of an API error body, if there is one."""
+    m = re.search(r'"message"\s*:\s*"([^"]*)"', str(e))
+    return (m.group(1) if m else "")[:200]
+
+
 def opencode_api_state() -> str:
     """Key presence for the UI; saved keys are only proven by a real call."""
     return "ok" if _opencode_api_available() else "unauthorized"
@@ -211,12 +284,22 @@ def _http(url: str, body: dict | None = None, method: str | None = None,
         url, data=data, headers=headers,
         method=method or ("POST" if data else "GET"))
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout,
+                                    context=_tls_context()) as resp:
             raw = resp.read()
     except urllib.error.HTTPError as e:
         raise LLMHTTPError(
             e.code, f"HTTP {e.code} from {url}: "
                     f"{e.read().decode('utf-8', 'replace')[:300]}") from e
+    except urllib.error.URLError as e:
+        reason = getattr(e, "reason", None)
+        if isinstance(reason, ssl.SSLCertVerificationError):
+            host = url.split("//", 1)[-1].split("/", 1)[0] or url
+            raise LLMError(
+                f"TLS trust store cannot verify {host}. Run "
+                f"`python -m pip install truststore` (or set SSL_CERT_FILE "
+                f"to a CA bundle) and retry.") from e
+        raise
     if not raw:
         return {}
     return json.loads(raw)
@@ -304,17 +387,20 @@ def opencode_api_check(overrides: dict | None = None) -> dict:
         result.update(state="unauthorized",
                       detail="No OpenCode Zen/Go key saved yet.")
         return result
-    model = stored_model("opencode_api", "fast") or OPENCODE_API_DEFAULT
-    model = model.split("/", 1)[1] if "/" in model else model
+    model = _opencode_api_probe_model(base)
     try:
         _http(f"{base}/chat/completions", timeout=20.0,
-              headers_extra={"authorization": f"Bearer {key}"},
+              headers_extra=_opencode_api_headers(key),
               body={"model": model, "max_tokens": 1,
                     "messages": [{"role": "user", "content": "Reply OK."}]})
     except LLMHTTPError as e:
-        if e.code in (401, 403):
+        if e.code == 401:
             result.update(state="unauthorized",
                           detail="OpenCode rejected this Zen/Go API key.")
+        elif e.code == 403:
+            why = _api_error_message(e) or "see the OpenCode console"
+            result.update(state="forbidden",
+                          detail=f"Key is valid but not covered by this plan: {why}")
         else:
             result.update(state="error",
                           detail=f"OpenCode rejected the test call: {e}")
@@ -394,7 +480,7 @@ def resolve_model(tier: str = "primary") -> str:
         return (stored_model("opencode_api", tier)
                 or _env("OPENCODE_API_MODEL_FAST" if tier == "fast"
                         else "OPENCODE_API_MODEL")
-                or OPENCODE_API_DEFAULT)
+                or _opencode_api_default(_opencode_api_section()))
     return ""
 
 
@@ -666,7 +752,7 @@ def _call_opencode_api(prompt: str, system: str, model: str,
                        "Paste one in Settings → Backend → OpenCode API.")
     base = _opencode_api_base(section)
     model_id = (model.split("/", 1)[1] if "/" in model
-                else (model or OPENCODE_API_DEFAULT))
+                else (model or _opencode_api_default(section)))
     messages = ([{"role": "system", "content": system}] if system else []) + [
         {"role": "user", "content": prompt}]
     try:
@@ -674,11 +760,14 @@ def _call_opencode_api(prompt: str, system: str, model: str,
                      body={"model": model_id, "max_tokens": max_tokens,
                            "messages": messages},
                      timeout=CLI_TIMEOUT,
-                     headers_extra={"authorization": f"Bearer {key}"})
+                     headers_extra=_opencode_api_headers(key))
     except LLMHTTPError as e:
-        if e.code in (401, 403):
+        if e.code == 401:
             raise LLMError("OpenCode rejected this Zen/Go API key. Paste a "
                            "valid key in Settings → Backend → OpenCode API.") from e
+        if e.code == 403:
+            why = _api_error_message(e) or "this key is not covered by the plan"
+            raise LLMError(f"OpenCode refused this key: {why}") from e
         raise LLMError(f"OpenCode Zen/Go call failed: {e}") from e
     choices = data.get("choices") or []
     if not choices:

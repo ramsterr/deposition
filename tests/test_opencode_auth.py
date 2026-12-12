@@ -106,7 +106,7 @@ def main():
 
         real_urlopen = urllib.request.urlopen
 
-        def unauthorized(req, timeout=None):
+        def unauthorized(req, timeout=None, context=None):
             raise urllib.error.HTTPError(
                 req.full_url, 401, "Unauthorized", {}, io.BytesIO(b"no"))
 
@@ -168,6 +168,8 @@ def main():
               "opencode_api call hits the Zen endpoint")
         check(sent["headers"].get("authorization") == "Bearer zk-123",
               "opencode_api key sent as bearer")
+        check(str(sent["headers"].get("x-opencode-session", "")).startswith("sworn-"),
+              "hosted call sends a stable session id")
         check(sent["body"]["model"] == "big-pickle",
               "provider prefix stripped from the model")
         check(sent["body"]["messages"][0] == {"role": "system",
@@ -222,6 +224,73 @@ def main():
         llm._OC_CACHE = None
         check(llm._opencode_available() is False,
               "a Zen/Go key does not make the local server look reachable")
+
+        # 21. verification probes a model the provider actually lists
+        api["provider"] = "go"
+        seen = {}
+
+        def go_http(url, body=None, method=None, timeout=10.0,
+                    opencode=False, headers_extra=None):
+            if url.endswith("/models"):
+                return {"data": [{"id": "go-model-1"}, {"id": "go-model-2"}]}
+            seen.update(body=body)
+            raise llm.LLMHTTPError(401, "no")
+
+        llm._http = go_http
+        llm.opencode_api_check({"provider": "go", "api_key": "zk-123"})
+        check(seen["body"]["model"] == "go-model-1",
+              "go verification uses a Go catalog model")
+        check(llm._opencode_api_default({"provider": "go"}) ==
+              "deepseek-v4.1-flash" and
+              llm._opencode_api_default({"provider": "zen"}) == "big-pickle",
+              "default model follows the provider")
+        api["provider"] = "zen"
+
+        # 22. TLS context is a real verifying context
+        import ssl
+
+        real_truststore = llm._TRUSTSTORE
+        ctx = llm._tls_context()
+        check(isinstance(ctx, ssl.SSLContext),
+              "TLS context is a real SSLContext")
+
+        # 23. without truststore, a fallback context is still built
+        llm._TRUSTSTORE = None
+        llm._TLS_CONTEXT = None
+        fallback = llm._tls_context()
+        check(isinstance(fallback, ssl.SSLContext),
+              "missing truststore falls back to a default context")
+        llm._TRUSTSTORE = real_truststore
+        llm._TLS_CONTEXT = None
+
+        # 24. a certificate failure explains itself instead of leaking
+        def cert_fail(req, timeout=None, context=None):
+            raise urllib.error.URLError(
+                ssl.SSLCertVerificationError(1, "certificate verify failed"))
+
+        urllib.request.urlopen = cert_fail
+        try:
+            original("https://opencode.ai/zen/go/v1/models", timeout=3.0)
+            check(False, "a cert failure must raise")
+        except llm.LLMError as e:
+            check("truststore" in str(e) and "SSL_CERT_FILE" in str(e),
+                  "cert failure names the truststore fix")
+        finally:
+            urllib.request.urlopen = real_urlopen
+
+        # 25. a plan-blocked key is forbidden, not "rejected"
+        def forbidden(*args, **kwargs):
+            raise llm.LLMHTTPError(
+                403, 'HTTP 403 from https://opencode.ai/zen/go/v1/chat/completions: '
+                     '{"type":"error","error":{"type":"EntitlementError",'
+                     '"message":"OpenCode Go subscription required."}}')
+
+        llm._http = forbidden
+        llm._opencode_api_section = lambda overrides=None: dict(api)
+        blocked = llm.opencode_api_check({"provider": "go", "api_key": "zk-123"})
+        check(blocked["state"] == "forbidden" and
+              "subscription required" in blocked["detail"],
+              "403 explains that the plan does not cover the key")
 
         llm._opencode_api_section = real_section
         llm._env = real_env

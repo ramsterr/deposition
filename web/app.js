@@ -987,7 +987,11 @@ function defaultModel(backend, tier) {
   if (backend === "anthropic") {
     return tier === "fast" ? "claude-haiku-4-5" : "claude-sonnet-4-5";
   }
-  if (backend === "opencode_api") return "big-pickle";
+  if (backend === "opencode_api") {
+    const st0 = (cfg && cfg.settings && cfg.settings.opencode_api) || {};
+    return (apiDraft.provider || st0.provider || "zen") === "go"
+      ? "deepseek-v4.1-flash" : "big-pickle";
+  }
   return "opencode/claude-haiku-5-5";
 }
 
