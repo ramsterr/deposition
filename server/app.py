@@ -63,6 +63,13 @@ class SettingsIn(BaseModel):
     opencode: dict | None = None
 
 
+class OpenCodeLoginIn(BaseModel):
+    server_url: str | None = Field(default=None, max_length=200)
+    api_key: str | None = Field(default=None, max_length=400)
+    username: str | None = Field(default=None, max_length=200)
+    password: str | None = Field(default=None, max_length=400)
+
+
 def _safe_name(name: str) -> str:
     base = os.path.basename(name)
     base = re.sub(r"\.(txt|text)$", "", base, flags=re.I)
@@ -127,6 +134,28 @@ async def put_settings(body: SettingsIn):
 @app.post("/api/settings/test")
 async def test_settings():
     return await asyncio.to_thread(llm.probe)
+
+
+@app.post("/api/opencode/login")
+async def opencode_login(body: OpenCodeLoginIn):
+    """Validate OpenCode credentials, save them on success, report the state."""
+    overrides = {k: v.strip()
+                 for k, v in body.model_dump(exclude_none=True).items()
+                 if isinstance(v, str) and v.strip()}
+    status = await asyncio.to_thread(llm.opencode_check, overrides)
+    if status.get("ok"):
+        if overrides:
+            try:
+                settings.save({"opencode": overrides})
+            except ValueError as e:
+                raise HTTPException(400, str(e)) from e
+            llm.refresh_opencode()
+        models = await asyncio.to_thread(llm.list_models, "opencode")
+        status = dict(status, saved=bool(overrides),
+                      models=len(models.get("models") or []))
+    else:
+        status = dict(status, saved=False, models=0)
+    return {**status, **_settings_view()}
 
 
 @app.get("/api/models")
