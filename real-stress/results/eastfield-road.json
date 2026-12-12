@@ -1,0 +1,1787 @@
+{
+ "findings": [
+  {
+   "type": "direct",
+   "conflict_point": "Which lane the witness's car occupied on the eastbound carriageway of Eastfield Road at the time of the collision.",
+   "explanation": "In session 1 the witness says he \"was in the left hand lane\" and had been there since the roundabout. In session 2, describing the same eastbound approach, he says \"I was in the right lane going east, coming off the roundabout.\" These are incompatible specifics assigned to the same fact on the face of the two answers, with no intervening reasoning required.",
+   "quote_a": "I was in the left hand lane",
+   "quote_b": "I was in the right lane going east, coming off the roundabout",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 11,
+    "line_end": 13,
+    "question": "",
+    "answer": "On the evening of Friday 23 February I was driving east along Eastfield Road in my own car, not the works van. It was dark and it had been raining. I was in the left hand lane and I had been in that lane since the roundabout."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 11,
+    "speaker": "CALLER",
+    "line_start": 17,
+    "line_end": 17,
+    "question": "And where were you driving?",
+    "answer": "I was in the right lane going east, coming off the roundabout"
+   },
+   "assertions": {
+    "a": "I was in the left hand lane",
+    "b": "I was in the right lane"
+   },
+   "pair_reason": "left hand lane vs right lane",
+   "score": 61,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Eastfield Road",
+      "February",
+      "Friday"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.12
+   }
+  },
+  {
+   "type": "direct",
+   "conflict_point": "Whether the witness drank anything at all before driving.",
+   "explanation": "The witness admitted \"I only had one at lunch,\" but later asserted \"Nothing. I do not drink and drive\" when confronted with the officer's note. One drink versus nothing to drink is an explicit denial of the same fact on the face of the two answers. The session-04 fields are transposed; \"Nothing\" is the witness's answer and the reference to the note was the examiner's question.",
+   "quote_a": "I only had one at lunch",
+   "quote_b": "Nothing. I do not drink and drive.",
+   "session_a": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 13,
+    "speaker": "CALLER",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "Right lane. Thank you. Ambulance is on its way.",
+    "answer": "I'm not drunk or nothing, I only had one at lunch [call ends 19:44:51]"
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 8,
+    "speaker": "DC WHYTE",
+    "line_start": 17,
+    "line_end": 17,
+    "question": "Nothing. I do not drink and drive.",
+    "answer": "The officer's note records you saying you had one at lunch."
+   },
+   "assertions": {
+    "a": "I only had one at lunch",
+    "b": "I had nothing to drink"
+   },
+   "pair_reason": "Admitted one drink at lunch vs nothing to drink",
+   "score": 61,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "nothing"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:44"
+     ],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "The"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.17
+   }
+  },
+  {
+   "type": "direct",
+   "conflict_point": "Which lane the driver was in \u2014 the right lane or the left lane.",
+   "explanation": "The earlier account records the driver stating \"I was in the right lane.\" In the later session the driver says \"I was in the left lane.\" Right and left are mutually exclusive lane positions on the same approach, so the two accounts assign incompatible specifics to the same fact on their face.",
+   "quote_a": "I was in the right lane",
+   "quote_b": "I was in the left lane",
+   "session_a": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 2,
+    "speaker": "DC WHYTE",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "I was in the left lane. I had been in the left lane the whole way.",
+    "answer": "You told the officer at the scene you were in the right lane."
+   },
+   "assertions": {
+    "a": "The driver stated \"I was in the right lane\"",
+    "b": "I was in the left lane"
+   },
+   "pair_reason": "Driver said he was in the right lane vs saying he was in the left lane",
+   "score": 61,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "You"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.05
+   }
+  },
+  {
+   "type": "direct",
+   "conflict_point": "Whether the witness consumed any alcohol on the day of the collision.",
+   "explanation": "Session 1 flatly states 'I had not been drinking,' an unqualified denial of any alcohol consumption. Session 2 states 'I only had one at lunch,' an explicit admission of consuming alcohol that day. These are mutually exclusive on the face of the statements.",
+   "quote_a": "I had not been drinking",
+   "quote_b": "I only had one at lunch",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 6,
+    "speaker": "Witness",
+    "line_start": 21,
+    "line_end": 21,
+    "question": "",
+    "answer": "I had not been drinking. I had finished work at about five and gone straight home."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 13,
+    "speaker": "CALLER",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "Right lane. Thank you. Ambulance is on its way.",
+    "answer": "I'm not drunk or nothing, I only had one at lunch [call ends 19:44:51]"
+   },
+   "assertions": {
+    "a": "I had not been drinking",
+    "b": "I only had one at lunch"
+   },
+   "pair_reason": "denies any drinking vs admits one drink at lunch",
+   "score": 55,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": -6,
+     "evidence": "session 1: \"about one\" - imprecise recall lowers certainty."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "had not"
+     ],
+     "hedges": [
+      "about one"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [
+      "not",
+      "nothing"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:44"
+     ],
+     "quantities": [],
+     "entities": []
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.07
+   }
+  },
+  {
+   "type": "direct",
+   "conflict_point": "Whether the witness had consumed alcohol, as recorded in the officer's contemporaneous note of his admission.",
+   "explanation": "Session 1 states 'I had not been drinking,' while the Session 3 record notes at 19:59 that 'driver states he had \"one at lunch\"'. The record attributes to the witness his own admission of drinking, which directly negates his unqualified denial. The denial and the recorded admission assign incompatible accounts of the same fact.",
+   "quote_a": "I had not been drinking",
+   "quote_b": "driver states he had \"one at lunch\"",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 6,
+    "speaker": "Witness",
+    "line_start": 21,
+    "line_end": 21,
+    "question": "",
+    "answer": "I had not been drinking. I had finished work at about five and gone straight home."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "assertions": {
+    "a": "I had not been drinking",
+    "b": "At 19:59 the driver stated he had \"one at lunch\""
+   },
+   "pair_reason": "A denies any drinking; B records him admitting he had one at lunch",
+   "score": 55,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": -6,
+     "evidence": "session 1: \"about one\" - imprecise recall lowers certainty."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "had not"
+     ],
+     "hedges": [
+      "about one"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.02
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether the witness told police at the scene he was in the right lane, versus his testimony that he was in the left lane.",
+   "explanation": "Session 1 has the witness saying \"I was in the left hand lane and I had been in that lane since the roundabout.\" The session 2 notebook records that the Fiesta driver, who self-identified as Okafor, stated \"I was in the right lane\" at 19:58. Neither passage contradicts itself; the clash only appears once you establish that the quoted \"driver\" is this witness and that the notebook is a record of his own words, which is a step of reasoning rather than a plain comparison.",
+   "quote_a": "I was in the left hand lane and I had been in that lane since the roundabout",
+   "quote_b": "driver states: \"he come out the side street\", \"I was in the right lane\"",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 11,
+    "line_end": 13,
+    "question": "",
+    "answer": "On the evening of Friday 23 February I was driving east along Eastfield Road in my own car, not the works van. It was dark and it had been raining. I was in the left hand lane and I had been in that lane since the roundabout."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "assertions": {
+    "a": "I was in the left hand lane",
+    "b": "The driver stated \"I was in the right lane\""
+   },
+   "pair_reason": "A says he was in the left-hand lane; B records him saying he was in the right lane",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Eastfield Road",
+      "February",
+      "Friday"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.05
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether the witness drove after consuming alcohol at lunch.",
+   "explanation": "The witness said \"I only had one at lunch\" before driving, yet later claimed \"I do not drink and drive.\" Each statement is coherent alone; the contradiction emerges only when the admitted lunchtime drink is connected to the driving later that evening. That single inferential step - a drink at lunch followed by driving means he did drink and drive - is what makes the blanket denial impeachable. The session-04 fields are transposed; the quoted denial is the witness's answer.",
+   "quote_a": "I only had one at lunch",
+   "quote_b": "I do not drink and drive.",
+   "session_a": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 13,
+    "speaker": "CALLER",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "Right lane. Thank you. Ambulance is on its way.",
+    "answer": "I'm not drunk or nothing, I only had one at lunch [call ends 19:44:51]"
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 8,
+    "speaker": "DC WHYTE",
+    "line_start": 17,
+    "line_end": 17,
+    "question": "Nothing. I do not drink and drive.",
+    "answer": "The officer's note records you saying you had one at lunch."
+   },
+   "assertions": {
+    "a": "I only had one at lunch",
+    "b": "I do not drink and drive"
+   },
+   "pair_reason": "Drank before driving vs claim of never drinking and driving",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "nothing"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:44"
+     ],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "The"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.17
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether the vehicle remained in place versus the road being reopened at 20:20, which presupposes the scene was cleared.",
+   "explanation": "The witness states the vehicle \"is where it is, in the middle,\" while the log records \"20:20 \u2014 road reopened.\" Neither statement is contradictory standing alone. They cannot both be true only once one reasons that a carriageway cannot be reopened while a vehicle still stands in the middle of it, so the reopening implies the vehicle was cleared.",
+   "quote_a": "no it's where it is, in the middle",
+   "quote_b": "20:20 \u2014 road reopened",
+   "session_a": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 9,
+    "speaker": "CALLER",
+    "line_start": 15,
+    "line_end": 15,
+    "question": "Have you moved your vehicle?",
+    "answer": "no it's where it is, in the middle"
+   },
+   "session_b": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "assertions": {
+    "a": "I have not moved my vehicle",
+    "b": "The road was reopened at 20:20"
+   },
+   "pair_reason": "says vehicle was not moved yet road reopened at 20:20 after clearance",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether the vehicle came out of a side street or had been in the left lane continuously for the whole journey",
+   "explanation": "The first assertion records \"he come out the side street\"; the second claims \"I had been in the left lane the whole way.\" Each sounds unremarkable alone, but if the vehicle emerged from a side street it cannot simultaneously have occupied the left lane of the main carriageway for the entire journey. The contradiction only appears once the two are connected through the implied route of travel.",
+   "quote_a": "he come out the side street",
+   "quote_b": "I had been in the left lane the whole way.",
+   "session_a": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 2,
+    "speaker": "DC WHYTE",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "I was in the left lane. I had been in the left lane the whole way.",
+    "answer": "You told the officer at the scene you were in the right lane."
+   },
+   "assertions": {
+    "a": "At 19:58 the driver stated \"he come out the side street\"",
+    "b": "I had been in the left lane the whole way"
+   },
+   "pair_reason": "Came out of the side street vs in the left lane the whole way",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "You"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.05
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether the witness had consumed alcohol before driving, as against his claim that he never drinks and drives.",
+   "explanation": "Session 1 records only a sensory observation: the driver \"Smelt of intoxicant.\" Session 2 asserts \"I do not drink and drive.\" Neither statement on its face negates the other - a smell of intoxicant does not itself state that he drank and drove, and the later denial does not address odor. The contradiction emerges only by connecting the smell to an inference of drinking before driving, so one step of reasoning is required.",
+   "quote_a": "Smelt of intoxicant.",
+   "quote_b": "I do not drink and drive.",
+   "session_a": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 8,
+    "speaker": "DC WHYTE",
+    "line_start": 17,
+    "line_end": 17,
+    "question": "Nothing. I do not drink and drive.",
+    "answer": "The officer's note records you saying you had one at lunch."
+   },
+   "assertions": {
+    "a": "He smelt of intoxicant",
+    "b": "I do not drink and drive"
+   },
+   "pair_reason": "Smelt of intoxicant vs claim he does not drink and drive",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "The"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.04
+   }
+  },
+  {
+   "type": "direct",
+   "conflict_point": "Which lane the witness was driving in as he approached and entered the junction.",
+   "explanation": "Session 2 states 'I was in the right lane going east, coming off the roundabout,' while the Session 4 testimony is 'I was in the left lane. I had been in the left lane the whole way.' Because 'the whole way' necessarily includes the roundabout exit, the two lane assignments are mutually exclusive descriptions of the same fact.",
+   "quote_a": "I was in the right lane going east, coming off the roundabout",
+   "quote_b": "I was in the left lane. I had been in the left lane the whole way.",
+   "session_a": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 11,
+    "speaker": "CALLER",
+    "line_start": 17,
+    "line_end": 17,
+    "question": "And where were you driving?",
+    "answer": "I was in the right lane going east, coming off the roundabout"
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 2,
+    "speaker": "DC WHYTE",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "I was in the left lane. I had been in the left lane the whole way.",
+    "answer": "You told the officer at the scene you were in the right lane."
+   },
+   "assertions": {
+    "a": "I was in the right lane",
+    "b": "I was in the left lane"
+   },
+   "pair_reason": "Right lane in first session vs left lane in second",
+   "score": 37,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "No negation found",
+     "points": -8,
+     "evidence": "A direct contradiction usually carries an explicit denial; none was found in either answer."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "You"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.2
+   }
+  }
+ ],
+ "dismissed": [
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether the witness had consumed alcohol before driving.",
+   "explanation": "Session 1 says 'I had not been drinking,' while Session 2 says 'I'm not drunk or nothing.' A denial of being drunk is narrower than a denial of drinking and is entirely consistent with having had nothing to drink, so the screened pair does not contradict. Any tension lies in the following clause ('I only had one at lunch'), not in the 'not drunk' language.",
+   "quote_a": "I had not been drinking",
+   "quote_b": "I'm not drunk or nothing",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 6,
+    "speaker": "Witness",
+    "line_start": 21,
+    "line_end": 21,
+    "question": "",
+    "answer": "I had not been drinking. I had finished work at about five and gone straight home."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 13,
+    "speaker": "CALLER",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "Right lane. Thank you. Ambulance is on its way.",
+    "answer": "I'm not drunk or nothing, I only had one at lunch [call ends 19:44:51]"
+   },
+   "assertions": {
+    "a": "I had not been drinking",
+    "b": "I'm not drunk"
+   },
+   "pair_reason": "'had not been drinking' vs a narrower denial of being drunk",
+   "score": 70,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": 12,
+     "evidence": "session 1: \"about one\" - imprecision, not deception: consistent with dismissal."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "had not"
+     ],
+     "hedges": [
+      "about one"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [
+      "not",
+      "nothing"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:44"
+     ],
+     "quantities": [],
+     "entities": []
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.07
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether an odor of intoxicant contradicts the witness's denial of drinking.",
+   "explanation": "Session 1 says 'I had not been drinking,' while the Session 3 log records 'Smelt of intoxicant.' The odor observation is another person's circumstantial note and does not itself assert that the witness had been drinking, nor is it the witness's own statement. The two are not facially incompatible.",
+   "quote_a": "I had not been drinking",
+   "quote_b": "Smelt of intoxicant",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 6,
+    "speaker": "Witness",
+    "line_start": 21,
+    "line_end": 21,
+    "question": "",
+    "answer": "I had not been drinking. I had finished work at about five and gone straight home."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "assertions": {
+    "a": "I had not been drinking",
+    "b": "He smelt of intoxicant"
+   },
+   "pair_reason": "A denies drinking; B notes he smelt of intoxicant",
+   "score": 70,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": 12,
+     "evidence": "session 1: \"about one\" - imprecision, not deception: consistent with dismissal."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "had not"
+     ],
+     "hedges": [
+      "about one"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.02
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "The notation \"Fiesta (RHS driver)\" is said to conflict with the witness placing himself in the left-hand lane.",
+   "explanation": "The session 2 entry reads only \"Fiesta (RHS driver) and a Corsa\" \u2014 an abbreviated scene notation that does not expressly state a lane position and may denote something other than the lane the Fiesta occupied. The witness's \"I was in the left hand lane\" is not denied by that shorthand, and equating \"RHS\" with \"right lane\" is an assumption about an ambiguous note rather than a contradiction on the face of the record. At trial this abbreviation would not be usable to impeach.",
+   "quote_a": "I was in the left hand lane",
+   "quote_b": "Fiesta (RHS driver) and a Corsa",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 11,
+    "line_end": 13,
+    "question": "",
+    "answer": "On the evening of Friday 23 February I was driving east along Eastfield Road in my own car, not the works van. It was dark and it had been raining. I was in the left hand lane and I had been in that lane since the roundabout."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "assertions": {
+    "a": "I was in the left hand lane",
+    "b": "The Fiesta was the RHS driver"
+   },
+   "pair_reason": "A places himself in the left-hand lane; B places the Fiesta driver on the RHS",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Eastfield Road",
+      "February",
+      "Friday"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.05
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "How long the witness had been in the left lane \u2014 since the roundabout versus the whole way.",
+   "explanation": "Session 1 says \"I had been in that lane since the roundabout\"; the session 4 material says \"I had been in the left lane the whole way.\" Both place him in the left lane, and \"since the roundabout\" and \"the whole way\" are ordinary variations in describing the same stretch of approach, not incompatible specifics. The duration difference does not change the material story, and the session 4 wording appears in the examiner's put-question rather than in the witness's own answer.",
+   "quote_a": "I had been in that lane since the roundabout",
+   "quote_b": "I had been in the left lane the whole way",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 11,
+    "line_end": 13,
+    "question": "",
+    "answer": "On the evening of Friday 23 February I was driving east along Eastfield Road in my own car, not the works van. It was dark and it had been raining. I was in the left hand lane and I had been in that lane since the roundabout."
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 2,
+    "speaker": "DC WHYTE",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "I was in the left lane. I had been in the left lane the whole way.",
+    "answer": "You told the officer at the scene you were in the right lane."
+   },
+   "assertions": {
+    "a": "I had been in that lane since the roundabout",
+    "b": "I had been in the left lane the whole way"
+   },
+   "pair_reason": "In the left lane only since the roundabout versus in it the whole way \u2014 disagreement over how long he had been in that lane",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Eastfield Road",
+      "February",
+      "Friday"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "You"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.04
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Who is described as striking whom in the collision.",
+   "explanation": "Session 1 describes the other car: \"A vehicle came out of the side road at speed without stopping,\" and says of the impact \"I was still moving when it hit.\" Session 2 says \"I'm the one what hit him [inaudible] he come out the side street,\" which repeats the same account of the other vehicle emerging from the side street. In a two-vehicle collision both drivers can truthfully say they hit and were hit; the phrasing differs but the substantive account is the same.",
+   "quote_a": "A vehicle came out of the side road at speed without stopping",
+   "quote_b": "I'm the one what hit him [inaudible] he come out the side street",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 4,
+    "speaker": "Witness",
+    "line_start": 15,
+    "line_end": 16,
+    "question": "",
+    "answer": "A vehicle came out of the side road at speed without stopping. I braked hard. I did not sound the horn. The impact happened before I had come to a stop, so I was still moving when it hit."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 5,
+    "speaker": "CALLER",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "Are you the driver?",
+    "answer": "I'm the one what hit him [inaudible] he come out the side street"
+   },
+   "assertions": {
+    "a": "A vehicle came out of the side road at speed without stopping",
+    "b": "I'm the one what hit him"
+   },
+   "pair_reason": "A casts the other vehicle as the actor; B assigns the hitting to himself",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "did not",
+      "without"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.17
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether the vehicle was moved versus whether recovery of the vehicle was requested.",
+   "explanation": "The witness says the vehicle has not been moved and is \"where it is, in the middle.\" The log entry records only that \"recovery requested\" at 20:14; a request to recover a vehicle is not the same as the vehicle having been moved. Requesting recovery is entirely consistent with a vehicle still standing in the carriageway, so the two statements do not contradict.",
+   "quote_a": "no it's where it is, in the middle",
+   "quote_b": "20:14 \u2014 recovery requested",
+   "session_a": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 9,
+    "speaker": "CALLER",
+    "line_start": 15,
+    "line_end": 15,
+    "question": "Have you moved your vehicle?",
+    "answer": "no it's where it is, in the middle"
+   },
+   "session_b": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "assertions": {
+    "a": "I have not moved my vehicle",
+    "b": "I requested recovery at 20:14"
+   },
+   "pair_reason": "says vehicle was not moved yet officer requested recovery at 20:14",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether the vehicle emerged from a side street, as against which lane it occupied on the main carriageway",
+   "explanation": "The first assertion records that the driver said \"he come out the side street\"; the second asserts \"I was in the left lane.\" These describe different facts: a vehicle can emerge from a side street and still be travelling in the left lane. Neither statement excludes the other, and the difference does not change the material story of the impact.",
+   "quote_a": "he come out the side street",
+   "quote_b": "I was in the left lane.",
+   "session_a": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 2,
+    "speaker": "DC WHYTE",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "I was in the left lane. I had been in the left lane the whole way.",
+    "answer": "You told the officer at the scene you were in the right lane."
+   },
+   "assertions": {
+    "a": "At 19:58 the driver stated \"he come out the side street\"",
+    "b": "I was in the left lane"
+   },
+   "pair_reason": "Emerged from a side street vs already positioned in the left lane",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "You"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.05
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether the witness was intoxicated at the scene.",
+   "explanation": "The witness said \"I'm not drunk or nothing\" on the call, while the session-03 note records the officer's observation \"Smelt of intoxicant.\" Smelling of drink is not the same as being drunk, and the note itself records that the driver \"Denies\" the suggestion, so the two propositions can both be true. The second line is also a third-person observation by the officer, not a sworn assertion by this witness.",
+   "quote_a": "I'm not drunk or nothing",
+   "quote_b": "Smelt of intoxicant.",
+   "session_a": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 13,
+    "speaker": "CALLER",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "Right lane. Thank you. Ambulance is on its way.",
+    "answer": "I'm not drunk or nothing, I only had one at lunch [call ends 19:44:51]"
+   },
+   "session_b": {
+    "transcript": "session-03_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 13,
+    "question": "",
+    "answer": "19:51 \u2014 arrived. Two vehicles, eastbound carriageway. Fiesta (RHS driver) and a Corsa. 19:53 \u2014 spoke to driver of the Fiesta, self-identified Okafor. Smelt of intoxicant. Denies. 19:58 \u2014 driver states: \"he come out the side street\", \"I was in the right lane\". 19:59 \u2014 driver states he had \"one at lunch\". PBT requested, refused at 20:02. 20:14 \u2014 recovery requested. 20:20 \u2014 road reopened. CCTV: council camera 12 covers the junction. Requested 24/02, received 26/02. Not viewed by me at time of writing."
+   },
+   "assertions": {
+    "a": "I'm not drunk",
+    "b": "He smelt of intoxicant"
+   },
+   "pair_reason": "claims he is not drunk while officer observed he smelt of intoxicant",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "numeric",
+     "label": "Times nearly agree",
+     "points": -5,
+     "evidence": "19:44 vs 19:51 - only 7 minutes apart, inside the tolerance of ordinary recollection."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "nothing"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:44"
+     ],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [
+      "not",
+      "denies"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "19:51",
+      "19:53",
+      "19:58",
+      "19:59",
+      "20:02",
+      "20:14",
+      "20:20"
+     ],
+     "quantities": [],
+     "entities": [
+      "Corsa",
+      "Denies",
+      "Fiesta",
+      "Not",
+      "Okafor",
+      "Requested",
+      "Smelt",
+      "Two"
+     ]
+    },
+    "time_delta_minutes": 7,
+    "content_overlap": 0.07
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Which vehicle struck the other in the collision.",
+   "explanation": "The witness said \"I'm the one what hit him,\" adding \"he come out the side street,\" and later said \"I braked. The car was still moving when he hit me.\" In a two-vehicle collision both descriptions can be true at once because contact is mutual, and the first answer responded to \"Are you the driver?\", identifying his involvement rather than denying that the other car also struck him. The later sentence does not explicitly deny that his car hit the other.",
+   "quote_a": "I'm the one what hit him",
+   "quote_b": "I braked. The car was still moving when he hit me.",
+   "session_a": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 5,
+    "speaker": "CALLER",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "Are you the driver?",
+    "answer": "I'm the one what hit him [inaudible] he come out the side street"
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 12,
+    "speaker": "DC WHYTE",
+    "line_start": 21,
+    "line_end": 21,
+    "question": "I braked. The car was still moving when he hit me.",
+    "answer": "Did you sound your horn?"
+   },
+   "assertions": {
+    "a": "I'm the one what hit him",
+    "b": "The car was still moving when he hit me"
+   },
+   "pair_reason": "Witness claims he hit the other vs other hit him",
+   "score": 42,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Did"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether the vehicle was stationary versus in motion at the moment of impact.",
+   "explanation": "\"I have not moved my vehicle\" concerns the vehicle's position after the collision, whereas \"The car was still moving when he hit me\" concerns the instant of impact. A car can be moving when struck and then come to rest where it is left unmoved, so these describe different points in time. The words relied on also appear in the examiner's question; the witness's answer, \"Did you sound your horn?\", asserts nothing about movement.",
+   "quote_a": "no it's where it is, in the middle",
+   "quote_b": "Did you sound your horn?",
+   "session_a": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 9,
+    "speaker": "CALLER",
+    "line_start": 15,
+    "line_end": 15,
+    "question": "Have you moved your vehicle?",
+    "answer": "no it's where it is, in the middle"
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 12,
+    "speaker": "DC WHYTE",
+    "line_start": 21,
+    "line_end": 21,
+    "question": "I braked. The car was still moving when he hit me.",
+    "answer": "Did you sound your horn?"
+   },
+   "assertions": {
+    "a": "I have not moved my vehicle",
+    "b": "The car was still moving when he hit me"
+   },
+   "pair_reason": "Vehicle not moved vs car still moving at impact",
+   "score": 42,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Did"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0
+   }
+  }
+ ],
+ "stats": {
+  "llm_calls": 22,
+  "llm_seconds": 2122.7,
+  "assertions": 61,
+  "candidates": 32,
+  "statements": 24,
+  "elapsed_s": 4286.2,
+  "backend": "Claude Code CLI"
+ },
+ "elapsed_s": 4286.2,
+ "case": "eastfield-road"
+}

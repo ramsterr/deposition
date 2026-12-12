@@ -1,0 +1,2309 @@
+{
+ "findings": [
+  {
+   "type": "direct",
+   "conflict_point": "Whether the witness was at the patient's bedside before the arrest: she logged going in at 02:41 but later denied being at the bedside at all.",
+   "explanation": "Session 1 expressly records \"02:41 \u2014 HCA shouted. went in,\" affirming that she entered the patient's bedside area. In Session 2 she flatly denies any bedside presence: \"I was not at the bedside at all before that.\" An express affirmation of entering the bedside and a categorical denial of being at the bedside at all are incompatible on the face of the two statements, with no reasoning step required beyond reading them.",
+   "quote_a": "02:41 \u2014 HCA shouted. went in.",
+   "quote_b": "I was not at the bedside at all before that.",
+   "session_a": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 10,
+    "question": "",
+    "answer": "01:10 \u2014 obs done. pt settled. RR 18, sats 96% RA, BP 118/74, HR 88. no pain. [signed K.O.] 01:40 \u2014 pt drowsy but rousable. asked for water, given 30ml. 02:05 \u2014 I was at the drug trolley when the buzzer went. not my patient, bed 7 is agency. 02:41 \u2014 HCA shouted. went in. pt blue around lips, no central pulse felt by me. 02:42 \u2014 2222 called by me from the wall phone at the nurses station. 02:50 \u2014 arrest team on scene (Dr Farrow, two others). compressions ongoing. 03:15 \u2014 family informed by ward manager, not by me."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 7,
+    "speaker": "A",
+    "line_start": 17,
+    "line_end": 18,
+    "question": "How long had you been away from the bedside before that?",
+    "answer": "I could not say. I was not at the bedside at all before that. I was doing the 18 drug round on the other side of the ward."
+   },
+   "assertions": {
+    "a": "At 02:41 I went in",
+    "b": "I was not at the bedside at all before that"
+   },
+   "pair_reason": "went in at 02:41 vs not at the bedside at all before ~02:50",
+   "score": 61,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "01:10 (assumed p.m.)",
+      "01:40 (assumed p.m.)",
+      "02:05 (assumed p.m.)",
+      "02:41 (assumed p.m.)",
+      "02:42 (assumed p.m.)",
+      "02:50 (assumed p.m.)",
+      "03:15 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Farrow"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "was not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.05
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "How long the period in question lasted \u2014 a few minutes versus roughly twenty minutes.",
+   "explanation": "Session 1 gives a bounded estimate, \"Three or four minutes. Not more than five.\" Session 2 says, \"I really cannot put a number on it. Maybe twenty minutes. I was not watching a clock,\" which on its face describes how long she \"was there\" and expressly disclaims measurement. The contradiction only appears once the two answers are connected as estimates of the same interval; the roughly sixteen-minute spread would then be material to the response timeline, so this is not mere imprecision but requires the linking step.",
+   "quote_a": "Three or four minutes. Not more than five.",
+   "quote_b": "Maybe twenty minutes. I was not watching a clock.",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 15,
+    "speaker": "A",
+    "line_start": 31,
+    "line_end": 31,
+    "question": "Approximately how long was it between the buzzer and the arrest team arriving?",
+    "answer": "Three or four minutes. Not more than five."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 5,
+    "speaker": "K. OWUSU",
+    "line_start": 9,
+    "line_end": 9,
+    "question": "Some time being how long?",
+    "answer": "I really cannot put a number on it. Maybe twenty minutes. I was not watching a clock."
+   },
+   "assertions": {
+    "a": "It was three or four minutes",
+    "b": "I was there maybe twenty minutes"
+   },
+   "pair_reason": "A puts it at three or four minutes; B says about twenty minutes",
+   "score": 59,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "numeric",
+     "label": "Conflicting quantities",
+     "points": 12,
+     "evidence": "four minutes vs twenty minutes - materially different values."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": -6,
+     "evidence": "session 2: \"maybe\" - imprecise recall lowers certainty."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [
+      "four minutes"
+     ],
+     "entities": [
+      "Not",
+      "Three"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "was not",
+      "cannot"
+     ],
+     "hedges": [
+      "maybe"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [
+      "twenty minutes"
+     ],
+     "entities": [
+      "Maybe"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.15
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether she could have observed the patient's blue lips if she was never at the bedside before the arrest.",
+   "explanation": "Session 1 records the observation \"pt blue around lips,\" and Session 2 states \"I was not at the bedside at all before that.\" Neither statement is internally inconsistent; the clash appears only once one reasons that seeing the patient's lip colour requires having been physically at the bedside. That inferential link, not the words themselves, supplies the contradiction.",
+   "quote_a": "pt blue around lips, no central pulse felt by me.",
+   "quote_b": "I was not at the bedside at all before that.",
+   "session_a": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 10,
+    "question": "",
+    "answer": "01:10 \u2014 obs done. pt settled. RR 18, sats 96% RA, BP 118/74, HR 88. no pain. [signed K.O.] 01:40 \u2014 pt drowsy but rousable. asked for water, given 30ml. 02:05 \u2014 I was at the drug trolley when the buzzer went. not my patient, bed 7 is agency. 02:41 \u2014 HCA shouted. went in. pt blue around lips, no central pulse felt by me. 02:42 \u2014 2222 called by me from the wall phone at the nurses station. 02:50 \u2014 arrest team on scene (Dr Farrow, two others). compressions ongoing. 03:15 \u2014 family informed by ward manager, not by me."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 7,
+    "speaker": "A",
+    "line_start": 17,
+    "line_end": 18,
+    "question": "How long had you been away from the bedside before that?",
+    "answer": "I could not say. I was not at the bedside at all before that. I was doing the 18 drug round on the other side of the ward."
+   },
+   "assertions": {
+    "a": "The patient was blue around the lips",
+    "b": "I was not at the bedside at all before that"
+   },
+   "pair_reason": "observed the patient blue around the lips at 02:41 vs not at the bedside before ~02:50",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "01:10 (assumed p.m.)",
+      "01:40 (assumed p.m.)",
+      "02:05 (assumed p.m.)",
+      "02:41 (assumed p.m.)",
+      "02:42 (assumed p.m.)",
+      "02:50 (assumed p.m.)",
+      "03:15 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Farrow"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "was not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.05
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "The elapsed time between the emergency call/buzzer and the arrest team's arrival.",
+   "explanation": "Session 1's timeline records the 2222 call at \"02:42\" and the team \"on scene\" at \"02:50,\" an interval of eight minutes (nine from the 02:41 shout). Session 2 estimates the same interval as \"Three or four minutes. Not more than five.\" Neither statement is wrong on its face; the contradiction only emerges by computing the gap between the logged times and comparing it to the stated ceiling, making it a material impeachment point on response time.",
+   "quote_a": "02:50 \u2014 arrest team on scene (Dr Farrow, two others)",
+   "quote_b": "Three or four minutes. Not more than five.",
+   "session_a": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 10,
+    "question": "",
+    "answer": "01:10 \u2014 obs done. pt settled. RR 18, sats 96% RA, BP 118/74, HR 88. no pain. [signed K.O.] 01:40 \u2014 pt drowsy but rousable. asked for water, given 30ml. 02:05 \u2014 I was at the drug trolley when the buzzer went. not my patient, bed 7 is agency. 02:41 \u2014 HCA shouted. went in. pt blue around lips, no central pulse felt by me. 02:42 \u2014 2222 called by me from the wall phone at the nurses station. 02:50 \u2014 arrest team on scene (Dr Farrow, two others). compressions ongoing. 03:15 \u2014 family informed by ward manager, not by me."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 15,
+    "speaker": "A",
+    "line_start": 31,
+    "line_end": 31,
+    "question": "Approximately how long was it between the buzzer and the arrest team arriving?",
+    "answer": "Three or four minutes. Not more than five."
+   },
+   "assertions": {
+    "a": "At 02:50 the arrest team was on scene \u2014 Dr Farrow and two others",
+    "b": "It was not more than five minutes"
+   },
+   "pair_reason": "team on scene at 02:50 vs no more than five minutes for an interval A puts at nine",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "01:10 (assumed p.m.)",
+      "01:40 (assumed p.m.)",
+      "02:05 (assumed p.m.)",
+      "02:41 (assumed p.m.)",
+      "02:42 (assumed p.m.)",
+      "02:50 (assumed p.m.)",
+      "03:15 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Farrow"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [
+      "four minutes"
+     ],
+     "entities": [
+      "Not",
+      "Three"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.02
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether she merely observed the register signature or herself signed as a witness.",
+   "explanation": "Session 1 states \"I witnessed the signature only,\" which confines her involvement to observing the night sister's signature. Session 2 says \"I was present when it was checked, and I signed as a witness,\" adding both presence at the check itself and her own signature. The conflict is not explicit on its face; it arises from reasoning that \"only\" witnessing excludes personally signing, so the later account expands her role in a way the earlier one forecloses.",
+   "quote_a": "I witnessed the signature only.",
+   "quote_b": "I was present when it was checked, and I signed as a witness.",
+   "session_a": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 2,
+    "speaker": "Witness",
+    "line_start": 12,
+    "line_end": 13,
+    "question": "",
+    "answer": "Note: I did not check the CD cupboard that night. The night sister checked it with the agency nurse at 07:05 and signed the register. I witnessed the signature only."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 4,
+    "speaker": "Witness",
+    "line_start": 15,
+    "line_end": 16,
+    "question": "",
+    "answer": "Second, I said I did not check the CD cupboard. That stands. What I should have added is that I was present when it was checked, and I signed as a witness."
+   },
+   "assertions": {
+    "a": "I witnessed the signature only",
+    "b": "I signed as a witness [to the cupboard check]"
+   },
+   "pair_reason": "says she only witnessed the signature but now says she herself signed as witness",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "did not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "07:05 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Note",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "did not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Second",
+      "That",
+      "What"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.29
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether a student nurse was present in the room at the time in question, in addition to the HCA.",
+   "explanation": "In Session 1 the witness said \"The HCA was in there. Nobody else at that point,\" expressly excluding any additional person. In Session 2 she states \"I now recall the student nurse came in behind me, and I would like that added,\" which places a second person in the room during the same episode. Neither statement is internally inconsistent; the contradiction emerges only by connecting her later-added recollection of the student nurse's entry with her earlier categorical \"nobody else,\" since \"at that point\" leaves the timing of that entry to be reasoned out rather than stated on the face of the two answers.",
+   "quote_a": "Nobody else at that point.",
+   "quote_b": "I now recall the student nurse came in behind me",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 5,
+    "speaker": "A",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "Was anyone else in the room?",
+    "answer": "The HCA was in there. Nobody else at that point."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 18,
+    "line_end": 19,
+    "question": "",
+    "answer": "Third, I said the HCA was the only other person in the room. I now recall the student nurse came in behind me, and I would like that added."
+   },
+   "assertions": {
+    "a": "Nobody else was there at that point",
+    "b": "I now recall the student nurse came in behind me"
+   },
+   "pair_reason": "A says nobody else was there at that point; B now recalls the student nurse coming in behind her.",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"nobody\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "nobody"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Nobody",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Third"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.06
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether the witness reached the patient before the arrest team was called and arrived, or only entered the room after the team was already on scene at 02:50.",
+   "explanation": "In Session 1 she places herself first on the scene and the call second: \"I went in first, then the call was made. I made it myself from the wall phone.\" In Session 2 she concedes a clock time that reverses that order: \"I do not think I was in the room before 02:50,\" while acknowledging the arrest sheet \"puts the arrest team on scene at 02:50.\" Neither statement contradicts the other on its face, but taken together they cannot both be true, since a call she made after entering the room cannot postdate a team already on scene when she says she had not yet entered. The contradiction emerges only when the two are connected through the 02:50 on-scene time.",
+   "quote_a": "I went in first, then the call was made.",
+   "quote_b": "I do not think I was in the room before 02:50.",
+   "session_a": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 11,
+    "speaker": "K. OWUSU",
+    "line_start": 17,
+    "line_end": 17,
+    "question": "Was the arrest team called before or after you reached the patient?",
+    "answer": "After. I went in first, then the call was made. I made it myself from the wall phone."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 13,
+    "question": "",
+    "answer": "First, the time. I said \"ten to three\" and I have since looked at the arrest sheet, which puts the arrest team on scene at 02:50. I do not think I was in the room before 02:50. My statement should read \"just before ten to three\", not \"ten to three\". I appreciate that is a small difference of minutes rather than of hours."
+   },
+   "assertions": {
+    "a": "The arrest team was called after I reached the patient",
+    "b": "I do not think I was in the room before 02:50"
+   },
+   "pair_reason": "arrest team called after she reached the patient vs. she was not in the room before 02:50, when the team was on scene",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "After"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "do not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "02:50"
+     ],
+     "quantities": [],
+     "entities": [
+      "First"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.03
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether she was in the patient's room before 02:50, given her logged entry at 02:41.",
+   "explanation": "Session 1 states \"02:41 \u2014 HCA shouted. went in,\" and Session 2 says \"I do not think I was in the room before 02:50.\" Standing alone each is coherent; the contradiction emerges only when the 02:41 entry is placed against the 02:50 cutoff she now asserts. That comparison of the two timestamps, rather than the words themselves, is what produces the conflict.",
+   "quote_a": "02:41 \u2014 HCA shouted. went in.",
+   "quote_b": "I do not think I was in the room before 02:50.",
+   "session_a": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 10,
+    "question": "",
+    "answer": "01:10 \u2014 obs done. pt settled. RR 18, sats 96% RA, BP 118/74, HR 88. no pain. [signed K.O.] 01:40 \u2014 pt drowsy but rousable. asked for water, given 30ml. 02:05 \u2014 I was at the drug trolley when the buzzer went. not my patient, bed 7 is agency. 02:41 \u2014 HCA shouted. went in. pt blue around lips, no central pulse felt by me. 02:42 \u2014 2222 called by me from the wall phone at the nurses station. 02:50 \u2014 arrest team on scene (Dr Farrow, two others). compressions ongoing. 03:15 \u2014 family informed by ward manager, not by me."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 13,
+    "question": "",
+    "answer": "First, the time. I said \"ten to three\" and I have since looked at the arrest sheet, which puts the arrest team on scene at 02:50. I do not think I was in the room before 02:50. My statement should read \"just before ten to three\", not \"ten to three\". I appreciate that is a small difference of minutes rather than of hours."
+   },
+   "assertions": {
+    "a": "At 02:41 I went in",
+    "b": "I do not think I was in the room before 02:50"
+   },
+   "pair_reason": "went into the room at 02:41 but now says she was not in the room before 02:50",
+   "score": 48,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "numeric",
+     "label": "Times nearly agree",
+     "points": -5,
+     "evidence": "02:50 (assumed p.m.) vs 02:50 - only 0 minutes apart, inside the tolerance of ordinary recollection."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "01:10 (assumed p.m.)",
+      "01:40 (assumed p.m.)",
+      "02:05 (assumed p.m.)",
+      "02:41 (assumed p.m.)",
+      "02:42 (assumed p.m.)",
+      "02:50 (assumed p.m.)",
+      "03:15 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Farrow"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "do not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "02:50"
+     ],
+     "quantities": [],
+     "entities": [
+      "First"
+     ]
+    },
+    "time_delta_minutes": 0,
+    "content_overlap": 0.05
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "When she first entered the patient's room: 02:41 versus approximately 02:50 at the time of the buzzer.",
+   "explanation": "Session 2 says \"I went in at about ten to three, when the buzzer went.\" Session 1 records the buzzer sounding at \"02:05\" while she was at the drug trolley and her entry only at \"02:41 \u2014 HCA shouted. went in.\" Each account reads coherently alone, but connecting them shows she cannot have entered when the buzzer sounded if that buzzer was the one at 02:05, and her own logged entry time of 02:41 is roughly nine minutes before the 'ten to three' she now gives.",
+   "quote_a": "02:41 \u2014 HCA shouted. went in.",
+   "quote_b": "I went in at about ten to three, when the buzzer went.",
+   "session_a": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 10,
+    "question": "",
+    "answer": "01:10 \u2014 obs done. pt settled. RR 18, sats 96% RA, BP 118/74, HR 88. no pain. [signed K.O.] 01:40 \u2014 pt drowsy but rousable. asked for water, given 30ml. 02:05 \u2014 I was at the drug trolley when the buzzer went. not my patient, bed 7 is agency. 02:41 \u2014 HCA shouted. went in. pt blue around lips, no central pulse felt by me. 02:42 \u2014 2222 called by me from the wall phone at the nurses station. 02:50 \u2014 arrest team on scene (Dr Farrow, two others). compressions ongoing. 03:15 \u2014 family informed by ward manager, not by me."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 3,
+    "speaker": "A",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "At what time did you first see the patient that night?",
+    "answer": "I went in at about ten to three, when the buzzer went."
+   },
+   "assertions": {
+    "a": "At 02:41 I went in",
+    "b": "I went in at about ten to three"
+   },
+   "pair_reason": "went in at 02:41 vs about ten to three (02:50)",
+   "score": 47,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": -6,
+     "evidence": "session 2: \"about three\" - imprecise recall lowers certainty."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "01:10 (assumed p.m.)",
+      "01:40 (assumed p.m.)",
+      "02:05 (assumed p.m.)",
+      "02:41 (assumed p.m.)",
+      "02:42 (assumed p.m.)",
+      "02:50 (assumed p.m.)",
+      "03:15 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Farrow"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [
+      "about three"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.04
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "Whether a third person, the student, was present in the room during the period the witness described",
+   "explanation": "In Session 1 the witness flatly stated \"Nobody else at that point,\" after confirming only \"The HCA was in there.\" In Session 2 the witness said \"A third person came in behind me, I think it was the student, but I would not swear to that,\" which places another individual in the room. Neither answer is internally contradictory; they can only be squared by reasoning about whether the student who entered \"behind me\" falls within the moment Session 1 described as \"that point,\" and whether the hedged recollection \"I would not swear to that\" undercuts the presence itself.",
+   "quote_a": "Nobody else at that point",
+   "quote_b": "A third person came in behind me, I think it was the student, but I would not swear to that",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 5,
+    "speaker": "A",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "Was anyone else in the room?",
+    "answer": "The HCA was in there. Nobody else at that point."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 13,
+    "speaker": "K. OWUSU",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "How many people were in the room when you got there?",
+    "answer": "Just the HCA and the patient. A third person came in behind me, I think it was the student, but I would not swear to that."
+   },
+   "assertions": {
+    "a": "Nobody else was there at that point",
+    "b": "I think it was the student, but I would not swear to that"
+   },
+   "pair_reason": "A says nobody else was present; B identifies a third person (the student) there",
+   "score": 47,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"nobody\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": -6,
+     "evidence": "session 2: \"i think\" - imprecise recall lowers certainty."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "nobody"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Nobody",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [
+      "i think"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Just"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.08
+   }
+  },
+  {
+   "type": "inferential",
+   "conflict_point": "The time the emergency buzzer was pressed in connection with the bed 7 collapse.",
+   "explanation": "Session 1 narrates the discovery at approximately 02:40 and immediately states \"The emergency buzzer was pressed,\" placing the buzzer at the moment of discovery. Session 2 records \"02:05 \u2014 I was at the drug trolley when the buzzer went,\" some 36 minutes earlier and before the HCA shouted at 02:41. Neither statement is internally impossible, but they can both be true only by connecting them and concluding they describe the same buzzer event at incompatible times; that inference also bears on how long the alarm went unanswered.",
+   "quote_a": "The emergency buzzer was pressed.",
+   "quote_b": "02:05 \u2014 I was at the drug trolley when the buzzer went.",
+   "session_a": {
+    "transcript": "session-01_2024-02-11",
+    "date": "2024-02-11",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 13,
+    "line_end": 16,
+    "question": "",
+    "answer": "At approximately 02:40 on 15 January the patient in bed 7 was found unresponsive by the health care assistant on duty. The emergency buzzer was pressed. The cardiac arrest team was called at 02:44 and arrived at 02:47. Resuscitation was commenced by the nursing staff before the team arrived."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 10,
+    "question": "",
+    "answer": "01:10 \u2014 obs done. pt settled. RR 18, sats 96% RA, BP 118/74, HR 88. no pain. [signed K.O.] 01:40 \u2014 pt drowsy but rousable. asked for water, given 30ml. 02:05 \u2014 I was at the drug trolley when the buzzer went. not my patient, bed 7 is agency. 02:41 \u2014 HCA shouted. went in. pt blue around lips, no central pulse felt by me. 02:42 \u2014 2222 called by me from the wall phone at the nurses station. 02:50 \u2014 arrest team on scene (Dr Farrow, two others). compressions ongoing. 03:15 \u2014 family informed by ward manager, not by me."
+   },
+   "assertions": {
+    "a": "The emergency buzzer was pressed.",
+    "b": "At 02:05 I was at the drug trolley when the buzzer went"
+   },
+   "pair_reason": "emergency buzzer sounded at 02:05 in B but buzzer/discovery tied to ~02:40 in A",
+   "score": 33,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "numeric",
+     "label": "Times nearly agree",
+     "points": -14,
+     "evidence": "02:40 (assumed p.m.) vs 02:41 (assumed p.m.) - only 1 minutes apart, inside the tolerance of ordinary recollection."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": -6,
+     "evidence": "session 1: \"approximately\" - imprecise recall lowers certainty."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither answer names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [
+      "approximately"
+     ],
+     "absolutes": [],
+     "times": [
+      "02:40 (assumed p.m.)",
+      "02:44 (assumed p.m.)",
+      "02:47 (assumed p.m.)",
+      "7 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "January",
+      "Resuscitation",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "01:10 (assumed p.m.)",
+      "01:40 (assumed p.m.)",
+      "02:05 (assumed p.m.)",
+      "02:41 (assumed p.m.)",
+      "02:42 (assumed p.m.)",
+      "02:50 (assumed p.m.)",
+      "03:15 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Farrow"
+     ]
+    },
+    "time_delta_minutes": 1,
+    "content_overlap": 0.08
+   }
+  }
+ ],
+ "dismissed": [
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether a third person (the student nurse) was present in or entered the room, given that both accounts place her arriving behind the witness after the HCA and patient were already there.",
+   "explanation": "The two accounts are reconcilable on their face: Session 1 says \"Just the HCA and the patient\" as the state of the room when she arrived, then adds \"A third person came in behind me, I think it was the student.\" Session 2 says the same thing twice over - \"I said the HCA was the only other person in the room\" describes the room on arrival, and \"I now recall the student nurse came in behind me, and I would like that added\" confirms the later entry rather than denying it. The only shift is from the hedged \"I think it was the student, but I would not swear to that\" to the firmer \"I now recall,\" which is memory phrasing, not a contradiction. Nothing in the difference changes the material story of who was in the room, so it is not usable to impeach.",
+   "quote_a": "A third person came in behind me, I think it was the student, but I would not swear to that.",
+   "quote_b": "I said the HCA was the only other person in the room. I now recall the student nurse came in behind me",
+   "session_a": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 13,
+    "speaker": "K. OWUSU",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "How many people were in the room when you got there?",
+    "answer": "Just the HCA and the patient. A third person came in behind me, I think it was the student, but I would not swear to that."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 18,
+    "line_end": 19,
+    "question": "",
+    "answer": "Third, I said the HCA was the only other person in the room. I now recall the student nurse came in behind me, and I would like that added."
+   },
+   "assertions": {
+    "a": "A third person came in behind me",
+    "b": "I said the HCA was the only other person in the room"
+   },
+   "pair_reason": "a third person came in behind her vs. the HCA was the only other person in the room",
+   "score": 76,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": 12,
+     "evidence": "session 1: \"i think\" - imprecision, not deception: consistent with dismissal."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 32% - the answers argue the same facts."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [
+      "i think"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Just"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Third"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.32
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "The time of the controlled-drugs cupboard check.",
+   "explanation": "Session 1 gives \"at 07:05\"; Session 2 says \"in the 25 morning.\" Both identify the same actors (the night sister and the agency nurse) and the same event, and the variance is a matter of approximate time recollection or transcription rather than a changed account. This is imprecise time language about the same check, not a contradiction.",
+   "quote_a": "The night sister checked it with the agency nurse at 07:05",
+   "quote_b": "The night sister did it in the 25 morning with the agency nurse.",
+   "session_a": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 2,
+    "speaker": "Witness",
+    "line_start": 12,
+    "line_end": 13,
+    "question": "",
+    "answer": "Note: I did not check the CD cupboard that night. The night sister checked it with the agency nurse at 07:05 and signed the register. I witnessed the signature only."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 11,
+    "speaker": "A",
+    "line_start": 24,
+    "line_end": 25,
+    "question": "Is it right that you are the nurse who checked the controlled drugs that night?",
+    "answer": "No. That is not right. I did not check the cupboard. The night sister did it in the 25 morning with the agency nurse."
+   },
+   "assertions": {
+    "a": "The night sister checked the CD cupboard with the agency nurse at 07:05",
+    "b": "The night sister did it in the 25 morning with the agency nurse"
+   },
+   "pair_reason": "CD check at 07:05 vs 'the 25 morning'",
+   "score": 72,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "Same named subject",
+     "points": 8,
+     "evidence": "Both answers concern The."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 39% - the answers argue the same facts."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "did not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "07:05 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Note",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "did not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "That",
+      "The"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.39
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Who was present when she entered versus who commenced resuscitation before the team arrived.",
+   "explanation": "Session 1 states \"Resuscitation was commenced by the nursing staff before the team arrived,\" while Session 2 says \"Just the HCA and the patient\" were in the room when she got there. These concern different moments and different facts: her arrival at the doorway versus resuscitation carried out afterward and before the team reached the scene. Nothing in the second statement denies that nursing staff, including herself, began resuscitation.",
+   "quote_a": "Resuscitation was commenced by the nursing staff before the team arrived.",
+   "quote_b": "Just the HCA and the patient.",
+   "session_a": {
+    "transcript": "session-01_2024-02-11",
+    "date": "2024-02-11",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 13,
+    "line_end": 16,
+    "question": "",
+    "answer": "At approximately 02:40 on 15 January the patient in bed 7 was found unresponsive by the health care assistant on duty. The emergency buzzer was pressed. The cardiac arrest team was called at 02:44 and arrived at 02:47. Resuscitation was commenced by the nursing staff before the team arrived."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 13,
+    "speaker": "K. OWUSU",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "How many people were in the room when you got there?",
+    "answer": "Just the HCA and the patient. A third person came in behind me, I think it was the student, but I would not swear to that."
+   },
+   "assertions": {
+    "a": "Resuscitation was commenced by the nursing staff before the team arrived.",
+    "b": "Just the HCA and the patient were in the room when I got there"
+   },
+   "pair_reason": "Report says nursing staff were resuscitating before the team arrived; witness says only the HCA and patient were present when she arrived",
+   "score": 70,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": 12,
+     "evidence": "session 1: \"approximately\"; session 2: \"i think\" - imprecision, not deception: consistent with dismissal."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [
+      "approximately"
+     ],
+     "absolutes": [],
+     "times": [
+      "02:40 (assumed p.m.)",
+      "02:44 (assumed p.m.)",
+      "02:47 (assumed p.m.)",
+      "7 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "January",
+      "Resuscitation",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [
+      "i think"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Just"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.03
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether she entered the patient's room at about 02:50 or was not in the room before 02:50.",
+   "explanation": "Session 1 says she \"went in at about ten to three,\" which is approximately 02:50. Session 2 says \"I do not think I was in the room before 02:50,\" which is compatible with entering at about 02:50 \u2014 \"about\" permits 02:50 or just after. The later answer is a clarification pegged to the arrest sheet, not a denial of the earlier account.",
+   "quote_a": "I went in at about ten to three, when the buzzer went.",
+   "quote_b": "I do not think I was in the room before 02:50.",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 3,
+    "speaker": "A",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "At what time did you first see the patient that night?",
+    "answer": "I went in at about ten to three, when the buzzer went."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 13,
+    "question": "",
+    "answer": "First, the time. I said \"ten to three\" and I have since looked at the arrest sheet, which puts the arrest team on scene at 02:50. I do not think I was in the room before 02:50. My statement should read \"just before ten to three\", not \"ten to three\". I appreciate that is a small difference of minutes rather than of hours."
+   },
+   "assertions": {
+    "a": "I went in at about ten to three",
+    "b": "I do not think I was in the room before 02:50"
+   },
+   "pair_reason": "A places her entry at about 02:50; B says she does not think she was in the room before 02:50.",
+   "score": 70,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": 12,
+     "evidence": "session 1: \"about three\" - imprecision, not deception: consistent with dismissal."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [
+      "about three"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [
+      "not",
+      "do not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "02:50"
+     ],
+     "quantities": [],
+     "entities": [
+      "First"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.07
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether anyone besides the HCA was in the room when she arrived.",
+   "explanation": "Session 1 says \"The HCA was in there. Nobody else at that point.\" Session 2 agrees about the moment of arrival \u2014 \"Just the HCA and the patient\" \u2014 and adds that \"A third person came in behind me,\" i.e. after she entered, and she qualifies it (\"I think it was the student, but I would not swear to that\"). The statements describe different moments, so \"nobody else at that point\" and a later arrival are consistent.",
+   "quote_a": "The HCA was in there. Nobody else at that point.",
+   "quote_b": "A third person came in behind me",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 5,
+    "speaker": "A",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "Was anyone else in the room?",
+    "answer": "The HCA was in there. Nobody else at that point."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 13,
+    "speaker": "K. OWUSU",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "How many people were in the room when you got there?",
+    "answer": "Just the HCA and the patient. A third person came in behind me, I think it was the student, but I would not swear to that."
+   },
+   "assertions": {
+    "a": "Nobody else was there at that point",
+    "b": "A third person came in behind me"
+   },
+   "pair_reason": "A says nobody else was present; B says a third person came in behind her",
+   "score": 70,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"nobody\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": 12,
+     "evidence": "session 2: \"i think\" - imprecision, not deception: consistent with dismissal."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "nobody"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Nobody",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [
+      "i think"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Just"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.08
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Who performed the controlled-drugs cupboard check and whether the witness participated in it.",
+   "explanation": "Session 1 assigns the check to others: \"The night sister did it in the 25 morning with the agency nurse.\" Session 2 expressly maintains the same position \u2014 \"I did not check the CD cupboard. That stands\" \u2014 and adds only \"I was present when it was checked, and I signed as a witness.\" Presence as a witness is entirely consistent with the night sister and agency nurse carrying out the check, so the two accounts do not contradict.",
+   "quote_a": "The night sister did it in the 25 morning with the agency nurse.",
+   "quote_b": "I was present when it was checked, and I signed as a witness.",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 11,
+    "speaker": "A",
+    "line_start": 24,
+    "line_end": 25,
+    "question": "Is it right that you are the nurse who checked the controlled drugs that night?",
+    "answer": "No. That is not right. I did not check the cupboard. The night sister did it in the 25 morning with the agency nurse."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 4,
+    "speaker": "Witness",
+    "line_start": 15,
+    "line_end": 16,
+    "question": "",
+    "answer": "Second, I said I did not check the CD cupboard. That stands. What I should have added is that I was present when it was checked, and I signed as a witness."
+   },
+   "assertions": {
+    "a": "The night sister did it in the 25 morning with the agency nurse",
+    "b": "I was present when the CD cupboard was checked"
+   },
+   "pair_reason": "A says the night sister did the cupboard check with the agency nurse; B says she was present when the CD cupboard was checked.",
+   "score": 66,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "Same named subject",
+     "points": 8,
+     "evidence": "Both answers concern That."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "did not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "That",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "did not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Second",
+      "That",
+      "What"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.16
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "The agency nurse's responsibility for the patient versus the witness's role in watching the central station.",
+   "explanation": "Session 1 concerns a different person, stating \"The nurse responsible for the patient was agency staff.\" Session 2 answers a question about the central station monitor and says \"That was not my role.\" The two statements address different duties and different individuals, so there is no conflict to impeach.",
+   "quote_a": "The nurse responsible for the patient was agency staff",
+   "quote_b": "That was not my role.",
+   "session_a": {
+    "transcript": "session-01_2024-02-11",
+    "date": "2024-02-11",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 21,
+    "line_end": 24,
+    "question": "",
+    "answer": "The nurse responsible for the patient was agency staff and had been on the ward for two nights. The ward manager has been asked to confirm whether the agency nurse had completed the medicines management competency sign-off. The record is not attached to this report and has not been located in the file."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 9,
+    "speaker": "K. OWUSU",
+    "line_start": 14,
+    "line_end": 15,
+    "question": "So nobody was watching the central station?",
+    "answer": "I could not tell you who was watching it. That was not my role. I know what I did and I have said what I did."
+   },
+   "assertions": {
+    "a": "The nurse responsible for the patient was agency staff and had been on the ward for two nights.",
+    "b": "That was not my role"
+   },
+   "pair_reason": "Report assigns patient responsibility to the agency nurse; witness says that was not her role",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "was not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "That"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.03
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Who was present in the room, and at what moment.",
+   "explanation": "Session 1 says the arrest team of \"Dr Farrow, two others\" was on scene at 02:50. Session 2's \"Nobody else at that point\" is expressly time-limited by \"at that point,\" which most naturally refers to the moment she entered and found the patient, before the team arrived. The statements describe different moments and are reconcilable rather than contradictory.",
+   "quote_a": "02:50 \u2014 arrest team on scene (Dr Farrow, two others)",
+   "quote_b": "The HCA was in there. Nobody else at that point.",
+   "session_a": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 10,
+    "question": "",
+    "answer": "01:10 \u2014 obs done. pt settled. RR 18, sats 96% RA, BP 118/74, HR 88. no pain. [signed K.O.] 01:40 \u2014 pt drowsy but rousable. asked for water, given 30ml. 02:05 \u2014 I was at the drug trolley when the buzzer went. not my patient, bed 7 is agency. 02:41 \u2014 HCA shouted. went in. pt blue around lips, no central pulse felt by me. 02:42 \u2014 2222 called by me from the wall phone at the nurses station. 02:50 \u2014 arrest team on scene (Dr Farrow, two others). compressions ongoing. 03:15 \u2014 family informed by ward manager, not by me."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 5,
+    "speaker": "A",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "Was anyone else in the room?",
+    "answer": "The HCA was in there. Nobody else at that point."
+   },
+   "assertions": {
+    "a": "At 02:50 the arrest team was on scene \u2014 Dr Farrow and two others",
+    "b": "Nobody else was there at that point"
+   },
+   "pair_reason": "arrest team of three on scene at 02:50 vs nobody else there at that point",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"nobody\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "01:10 (assumed p.m.)",
+      "01:40 (assumed p.m.)",
+      "02:05 (assumed p.m.)",
+      "02:41 (assumed p.m.)",
+      "02:42 (assumed p.m.)",
+      "02:50 (assumed p.m.)",
+      "03:15 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Farrow"
+     ]
+    },
+    "b": {
+     "negations": [
+      "nobody"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Nobody",
+      "The"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.02
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Her location when the buzzer sounded.",
+   "explanation": "Session 1 places her \"at the drug trolley when the buzzer went\"; Session 2 says she was \"doing the 18 drug round on the other side of the ward\" and \"not at the bedside at all.\" A drug trolley is the equipment used for a drug round, so being at the trolley on the far side of the ward is consistent with, not contrary to, the second account. The two descriptions are complementary rather than conflicting.",
+   "quote_a": "I was at the drug trolley when the buzzer went",
+   "quote_b": "I was doing the 18 drug round on the other side of the ward.",
+   "session_a": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 10,
+    "question": "",
+    "answer": "01:10 \u2014 obs done. pt settled. RR 18, sats 96% RA, BP 118/74, HR 88. no pain. [signed K.O.] 01:40 \u2014 pt drowsy but rousable. asked for water, given 30ml. 02:05 \u2014 I was at the drug trolley when the buzzer went. not my patient, bed 7 is agency. 02:41 \u2014 HCA shouted. went in. pt blue around lips, no central pulse felt by me. 02:42 \u2014 2222 called by me from the wall phone at the nurses station. 02:50 \u2014 arrest team on scene (Dr Farrow, two others). compressions ongoing. 03:15 \u2014 family informed by ward manager, not by me."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 7,
+    "speaker": "A",
+    "line_start": 17,
+    "line_end": 18,
+    "question": "How long had you been away from the bedside before that?",
+    "answer": "I could not say. I was not at the bedside at all before that. I was doing the 18 drug round on the other side of the ward."
+   },
+   "assertions": {
+    "a": "At 02:05 I was at the drug trolley when the buzzer went",
+    "b": "I was doing the 18 drug round on the other side of the ward"
+   },
+   "pair_reason": "02:05 drug round at the drug trolley vs the 18 drug round on the other side of the ward",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "01:10 (assumed p.m.)",
+      "01:40 (assumed p.m.)",
+      "02:05 (assumed p.m.)",
+      "02:41 (assumed p.m.)",
+      "02:42 (assumed p.m.)",
+      "02:50 (assumed p.m.)",
+      "03:15 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Farrow"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "was not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.05
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether being nurse in charge included responsibility for watching the central station.",
+   "explanation": "Session 1 affirms \"I was the nurse in charge, yes.\" In Session 2, \"That was not my role\" answers the question about watching the central station, so \"that\" refers to station monitoring, not to the charge-nurse position. The statements concern different responsibilities and can both be true; the referent of \"that\" makes this a similarity of wording rather than a contradiction.",
+   "quote_a": "I was the nurse in charge, yes.",
+   "quote_b": "That was not my role.",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 1,
+    "speaker": "A",
+    "line_start": 8,
+    "line_end": 8,
+    "question": "You were the nurse in charge on Beaumont 3 on the night of 15 January?",
+    "answer": "I was the nurse in charge, yes. Bed 7 was not my allocation."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 9,
+    "speaker": "K. OWUSU",
+    "line_start": 14,
+    "line_end": 15,
+    "question": "So nobody was watching the central station?",
+    "answer": "I could not tell you who was watching it. That was not my role. I know what I did and I have said what I did."
+   },
+   "assertions": {
+    "a": "I was the nurse in charge",
+    "b": "That was not my role"
+   },
+   "pair_reason": "A says she was the nurse in charge; B says that role was not hers",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "was not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Bed"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "was not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "That"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.1
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether the witness was at the bedside before approximately 02:50, where the only discrepancy is a few minutes in her estimated clock time.",
+   "explanation": "Session 1 denies presence before her entry \u2014 \"I was not at the bedside at all before that\" \u2014 placing herself \"doing the 18 drug round on the other side of the ward.\" Session 2 does not assert earlier presence; it corrects an estimate of minutes, saying her statement \"should read \\\"just before ten to three\\\", not \\\"ten to three\\\",\" and expressly repeats \"I do not think I was in the room before 02:50.\" The witness herself frames the change as \"a small difference of minutes rather than of hours,\" and \"ten to three\" and \"just before ten to three\" are estimated renderings of the same arrival, not incompatible specifics. This is imprecision in time recollection, not a contradiction that would impeach her.",
+   "quote_a": "I was not at the bedside at all before that.",
+   "quote_b": "My statement should read \"just before ten to three\", not \"ten to three\".",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 7,
+    "speaker": "A",
+    "line_start": 17,
+    "line_end": 18,
+    "question": "How long had you been away from the bedside before that?",
+    "answer": "I could not say. I was not at the bedside at all before that. I was doing the 18 drug round on the other side of the ward."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 13,
+    "question": "",
+    "answer": "First, the time. I said \"ten to three\" and I have since looked at the arrest sheet, which puts the arrest team on scene at 02:50. I do not think I was in the room before 02:50. My statement should read \"just before ten to three\", not \"ten to three\". I appreciate that is a small difference of minutes rather than of hours."
+   },
+   "assertions": {
+    "a": "I was not at the bedside at all before that",
+    "b": "My statement should read \"just before ten to three\", not \"ten to three\""
+   },
+   "pair_reason": "A says she was not at the bedside at all before the ~02:50 entry; B's corrected time places her there just before 02:50.",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "was not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": []
+    },
+    "b": {
+     "negations": [
+      "not",
+      "do not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "02:50"
+     ],
+     "quantities": [],
+     "entities": [
+      "First"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.06
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "The time the patient in bed 7 was discovered unresponsive.",
+   "explanation": "Session 1 gives an expressly approximate time, \"At approximately 02:40,\" for the discovery, while Session 2 timestamps the same sequence of events \u2014 the HCA's shout and the witness going in \u2014 at \"02:41.\" A one-minute difference between an admitted approximation and a precise entry does not change the material story and is the kind of imprecision the rule treats as a false positive.",
+   "quote_a": "At approximately 02:40 on 15 January the patient in bed 7 was found unresponsive",
+   "quote_b": "02:41 \u2014 HCA shouted. went in.",
+   "session_a": {
+    "transcript": "session-01_2024-02-11",
+    "date": "2024-02-11",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 13,
+    "line_end": 16,
+    "question": "",
+    "answer": "At approximately 02:40 on 15 January the patient in bed 7 was found unresponsive by the health care assistant on duty. The emergency buzzer was pressed. The cardiac arrest team was called at 02:44 and arrived at 02:47. Resuscitation was commenced by the nursing staff before the team arrived."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 10,
+    "question": "",
+    "answer": "01:10 \u2014 obs done. pt settled. RR 18, sats 96% RA, BP 118/74, HR 88. no pain. [signed K.O.] 01:40 \u2014 pt drowsy but rousable. asked for water, given 30ml. 02:05 \u2014 I was at the drug trolley when the buzzer went. not my patient, bed 7 is agency. 02:41 \u2014 HCA shouted. went in. pt blue around lips, no central pulse felt by me. 02:42 \u2014 2222 called by me from the wall phone at the nurses station. 02:50 \u2014 arrest team on scene (Dr Farrow, two others). compressions ongoing. 03:15 \u2014 family informed by ward manager, not by me."
+   },
+   "assertions": {
+    "a": "At approximately 02:40 on 15 January the patient in bed 7 was found unresponsive by the health care assistant on duty.",
+    "b": "At 02:41 the HCA shouted"
+   },
+   "pair_reason": "discovery time approximately 02:40 in A versus HCA shouting at 02:41 in B",
+   "score": 56,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "numeric",
+     "label": "Times nearly agree",
+     "points": -14,
+     "evidence": "02:40 (assumed p.m.) vs 02:41 (assumed p.m.) - only 1 minutes apart, inside the tolerance of ordinary recollection."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": 12,
+     "evidence": "session 1: \"approximately\" - imprecision, not deception: consistent with dismissal."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [
+      "approximately"
+     ],
+     "absolutes": [],
+     "times": [
+      "02:40 (assumed p.m.)",
+      "02:44 (assumed p.m.)",
+      "02:47 (assumed p.m.)",
+      "7 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "January",
+      "Resuscitation",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "01:10 (assumed p.m.)",
+      "01:40 (assumed p.m.)",
+      "02:05 (assumed p.m.)",
+      "02:41 (assumed p.m.)",
+      "02:42 (assumed p.m.)",
+      "02:50 (assumed p.m.)",
+      "03:15 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Farrow"
+     ]
+    },
+    "time_delta_minutes": 1,
+    "content_overlap": 0.08
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "The recorded arrival time of the arrest team: 02:47 versus the arrest sheet's 02:50.",
+   "explanation": "Session 1 states the team \"arrived at 02:47,\" and Session 2 relies on the arrest sheet, \"which puts the arrest team on scene at 02:50.\" This is a three-minute discrepancy between an approximate narrative and a written record for the same event, not a contradiction. The witness herself frames it as timing detail, and it does not alter the substance of the account.",
+   "quote_a": "arrived at 02:47",
+   "quote_b": "which puts the arrest team on scene at 02:50",
+   "session_a": {
+    "transcript": "session-01_2024-02-11",
+    "date": "2024-02-11",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 13,
+    "line_end": 16,
+    "question": "",
+    "answer": "At approximately 02:40 on 15 January the patient in bed 7 was found unresponsive by the health care assistant on duty. The emergency buzzer was pressed. The cardiac arrest team was called at 02:44 and arrived at 02:47. Resuscitation was commenced by the nursing staff before the team arrived."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 13,
+    "question": "",
+    "answer": "First, the time. I said \"ten to three\" and I have since looked at the arrest sheet, which puts the arrest team on scene at 02:50. I do not think I was in the room before 02:50. My statement should read \"just before ten to three\", not \"ten to three\". I appreciate that is a small difference of minutes rather than of hours."
+   },
+   "assertions": {
+    "a": "The cardiac arrest team arrived at 02:47.",
+    "b": "The arrest sheet puts the arrest team on scene at 02:50"
+   },
+   "pair_reason": "Report says arrest team arrived 02:47; she says the arrest sheet puts the team on scene at 02:50",
+   "score": 56,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "numeric",
+     "label": "Times nearly agree",
+     "points": -14,
+     "evidence": "02:47 (assumed p.m.) vs 02:50 - only 3 minutes apart, inside the tolerance of ordinary recollection."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": 12,
+     "evidence": "session 1: \"approximately\" - imprecision, not deception: consistent with dismissal."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [
+      "approximately"
+     ],
+     "absolutes": [],
+     "times": [
+      "02:40 (assumed p.m.)",
+      "02:44 (assumed p.m.)",
+      "02:47 (assumed p.m.)",
+      "7 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "January",
+      "Resuscitation",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "do not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "02:50"
+     ],
+     "quantities": [],
+     "entities": [
+      "First"
+     ]
+    },
+    "time_delta_minutes": 3,
+    "content_overlap": 0.07
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "Whether the witness entered the room before the arrest team call or after the HCA found the patient.",
+   "explanation": "The Session 2 answer responds to the question whether the team was called \"before or after you reached the patient,\" and \"I went in first, then the call was made\" fixes the order of entry relative to the call, not relative to the HCA. Session 1's statement that the patient was \"found unresponsive by the health care assistant on duty\" is consistent with the witness entering after the HCA shouted at 02:41. \"First\" and \"found by the HCA\" refer to different comparisons, so there is no contradiction.",
+   "quote_a": "found unresponsive by the health care assistant on duty",
+   "quote_b": "After. I went in first, then the call was made.",
+   "session_a": {
+    "transcript": "session-01_2024-02-11",
+    "date": "2024-02-11",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 13,
+    "line_end": 16,
+    "question": "",
+    "answer": "At approximately 02:40 on 15 January the patient in bed 7 was found unresponsive by the health care assistant on duty. The emergency buzzer was pressed. The cardiac arrest team was called at 02:44 and arrived at 02:47. Resuscitation was commenced by the nursing staff before the team arrived."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 11,
+    "speaker": "K. OWUSU",
+    "line_start": 17,
+    "line_end": 17,
+    "question": "Was the arrest team called before or after you reached the patient?",
+    "answer": "After. I went in first, then the call was made. I made it myself from the wall phone."
+   },
+   "assertions": {
+    "a": "At approximately 02:40 on 15 January the patient in bed 7 was found unresponsive by the health care assistant on duty.",
+    "b": "I went in first"
+   },
+   "pair_reason": "Report says the HCA found the patient; witness says she went in first",
+   "score": 54,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": 12,
+     "evidence": "session 1: \"approximately\" - imprecision, not deception: consistent with dismissal."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [
+      "approximately"
+     ],
+     "absolutes": [],
+     "times": [
+      "02:40 (assumed p.m.)",
+      "02:44 (assumed p.m.)",
+      "02:47 (assumed p.m.)",
+      "7 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "January",
+      "Resuscitation",
+      "The"
+     ]
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "After"
+     ]
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0
+   }
+  },
+  {
+   "type": "false_positive",
+   "conflict_point": "The precise minute of entry into the room, asserted as 02:41 in the log versus an approximate 'just before ten to three' in testimony.",
+   "explanation": "Session 1 logs entry at \"02:41 \u2014 HCA shouted. went in,\" while Session 2 says the statement \"should read 'just before ten to three', not 'ten to three'.\" The witness is correcting an approximate clock reference (\"ten to three\") against the arrest sheet and expressly calls it \"a small difference of minutes rather than of hours.\" This is estimated language about the same event, not a change to the material account, so it is imprecision rather than impeachment material.",
+   "quote_a": "02:41 \u2014 HCA shouted. went in.",
+   "quote_b": "My statement should read \"just before ten to three\", not \"ten to three\".",
+   "session_a": {
+    "transcript": "session-02_2024-05-02",
+    "date": "2024-05-02",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 10,
+    "question": "",
+    "answer": "01:10 \u2014 obs done. pt settled. RR 18, sats 96% RA, BP 118/74, HR 88. no pain. [signed K.O.] 01:40 \u2014 pt drowsy but rousable. asked for water, given 30ml. 02:05 \u2014 I was at the drug trolley when the buzzer went. not my patient, bed 7 is agency. 02:41 \u2014 HCA shouted. went in. pt blue around lips, no central pulse felt by me. 02:42 \u2014 2222 called by me from the wall phone at the nurses station. 02:50 \u2014 arrest team on scene (Dr Farrow, two others). compressions ongoing. 03:15 \u2014 family informed by ward manager, not by me."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 13,
+    "question": "",
+    "answer": "First, the time. I said \"ten to three\" and I have since looked at the arrest sheet, which puts the arrest team on scene at 02:50. I do not think I was in the room before 02:50. My statement should read \"just before ten to three\", not \"ten to three\". I appreciate that is a small difference of minutes rather than of hours."
+   },
+   "assertions": {
+    "a": "At 02:41 I went in",
+    "b": "My statement should read \"just before ten to three\", not \"ten to three\""
+   },
+   "pair_reason": "entry at 02:41 versus corrected timing of 'just before ten to three' (~02:49)",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\"); session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "numeric",
+     "label": "Times nearly agree",
+     "points": -5,
+     "evidence": "02:50 (assumed p.m.) vs 02:50 - only 0 minutes apart, inside the tolerance of ordinary recollection."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "01:10 (assumed p.m.)",
+      "01:40 (assumed p.m.)",
+      "02:05 (assumed p.m.)",
+      "02:41 (assumed p.m.)",
+      "02:42 (assumed p.m.)",
+      "02:50 (assumed p.m.)",
+      "03:15 (assumed p.m.)"
+     ],
+     "quantities": [],
+     "entities": [
+      "Farrow"
+     ]
+    },
+    "b": {
+     "negations": [
+      "not",
+      "do not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "02:50"
+     ],
+     "quantities": [],
+     "entities": [
+      "First"
+     ]
+    },
+    "time_delta_minutes": 0,
+    "content_overlap": 0.05
+   }
+  }
+ ],
+ "stats": {
+  "llm_calls": 27,
+  "llm_seconds": 3370.8,
+  "assertions": 91,
+  "candidates": 36,
+  "statements": 37,
+  "elapsed_s": 5759.0,
+  "backend": "Claude Code CLI"
+ },
+ "elapsed_s": 5759.0,
+ "case": "harbour-general"
+}
