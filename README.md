@@ -37,11 +37,47 @@ Every confidence score comes from a deterministic rule engine, not the model.
 Confirm, dismiss, and export reviews; transcripts and results stay in
 `data/sworn.db` on this machine.
 
+## How imprecision is kept out
+
+The classifier does the semantic work; `server/confidence.py` owns every
+number. Before a **direct** or **inferential** finding is published, a
+quote-grounded materiality guard checks the exact words the model cited:
+
+- Times within **15 minutes** of each other are ordinary recollection, not a
+  contradiction (e.g. 02:47 vs 02:50). Times more than **60 minutes** apart
+  are treated as materially different.
+- Quantities within **25%** of each other are treated as the same estimate.
+- A bound is not a point reading: "left before three" vs "spoke at 3:15" is
+  not 15-minute imprecision, so bounded times are left to the classifier.
+- The guard only demotes direct/inferential to imprecision. It never
+  promotes, and it never overrides a one-sided denial.
+
+Each finding records both `model_type` (what Claude said) and `type` (what
+was published), plus `overridden` and `override_reason`. The same audit line
+is appended to `data/sworn.log` for every finding, so a regression is
+traceable without reopening the UI.
+
 ## Tested on
 
 - 52 deposition transcripts across 20 matters.
-- 51 offline checks: 29 parser checks and 22 confidence-engine checks.
+- Offline parser, confidence-engine, and end-to-end pipeline checks,
+  including a four-session fixture with court Q&A, narrative prose,
+  WhatsApp-style labels, and an email.
 - Q&A, speaker-label, narrative, and mixed-format transcripts.
+
+## Tests
+
+```bash
+.venv/bin/python tests/test_parser.py
+.venv/bin/python tests/test_confidence.py
+.venv/bin/python tests/test_pipeline.py
+.venv/bin/python tests/run_real_cases.py ashford-inquest
+```
+
+`test_pipeline.py` is fully offline: it replaces Claude with a scripted reply
+that deliberately mislabels 02:50 vs 02:47 as **direct**, then asserts the
+guard demotes it while real denials stay direct. `run_real_cases.py` uses the
+logged-in Claude Code CLI and writes `corpus/real-stress/results/<case>.json`.
 
 ## Layout
 
@@ -49,6 +85,12 @@ Confirm, dismiss, and export reviews; transcripts and results stay in
 run.sh          one-command launcher
 server/         parser, pipeline, scoring, storage, API
 web/            review workspace (no build step)
-samples/        demo matter (two sessions)
-tests/          offline parser and scoring checks
+corpus/         all transcript material
+  samples/      demo matter (two sessions)
+  stress/       planted two-session benchmark
+  real-stress/  live multi-session matters (including the 4-session fixture)
+  cases/        per-matter case files with metadata
+  sample-uploads/  upload-format fixtures and new-batch matters
+tests/          offline parser, scoring, and pipeline checks
+data/sworn.log  per-finding audit log
 ```

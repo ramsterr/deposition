@@ -2,10 +2,10 @@
 
 Usage:  .venv/bin/python tests/run_real_cases.py [case ...]
 
-Case folders live in real-stress/<case>/ with session-*.txt files. Session
-dates are taken from the filename (the stress README's instruction: "set
-each date from the filename"). Results are printed and saved to
-real-stress/results/<case>.json.
+Case folders live in corpus/real-stress/<case>/ with session-*.txt files.
+Session dates are taken from the filename (the stress README's instruction:
+"set each date from the filename"). Results are printed and saved to
+corpus/real-stress/results/<case>.json.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from server.parser import parse_transcript          # noqa: E402
 from server.pipeline import run_analysis           # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-CASES_DIR = ROOT / "real-stress"
+CASES_DIR = ROOT / "corpus" / "real-stress"
 RESULTS = CASES_DIR / "results"
 
 

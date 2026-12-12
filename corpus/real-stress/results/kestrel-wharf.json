@@ -1,0 +1,1383 @@
+{
+ "findings": [
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether Marta isolated the conveyor.",
+   "shared_fact": "whether Marta isolated the conveyor",
+   "explanation": "Session 1 states flatly \"Marta isolated the conveyor,\" while Session 2 states \"Marta did not isolate the conveyor.\" One explicitly affirms and the other explicitly denies the identical act by the identical person. No interpretation is needed to see the contradiction.",
+   "quote_a": "Marta isolated the conveyor.",
+   "quote_b": "Marta did not isolate the conveyor.",
+   "session_a": {
+    "transcript": "session-03_2025-08-27",
+    "date": "2025-08-27",
+    "seq": 2,
+    "speaker": "TOMASZ",
+    "line_start": 3,
+    "line_end": 3,
+    "question": "",
+    "answer": "Marta isolated the conveyor."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-11-03",
+    "date": "2025-11-03",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 10,
+    "question": "",
+    "answer": "Marta did not isolate the conveyor. I isolated it before I cleared the jam."
+   },
+   "assertions": {
+    "a": "Marta isolated the conveyor.",
+    "b": "Marta did not isolate the conveyor"
+   },
+   "pair_reason": "credits Marta with isolating the conveyor vs says she did not",
+   "assertion_ids": {
+    "a": "T2-2-1",
+    "b": "T3-3-1"
+   },
+   "basis": "quotes",
+   "score": 75,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "Same named subject",
+     "points": 8,
+     "evidence": "Both texts concern Marta."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 40% - the texts argue the same facts."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Marta"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "not",
+      "did not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Marta"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.4,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2025-02-06",
+     "date": "2025-02-06",
+     "seq": 7,
+     "line_start": 17,
+     "line_end": 17
+    },
+    {
+     "transcript": "session-02_2025-05-19",
+     "date": "2025-05-19",
+     "seq": 3,
+     "line_start": 8,
+     "line_end": 8
+    },
+    {
+     "transcript": "session-03_2025-08-27",
+     "date": "2025-08-27",
+     "seq": 2,
+     "line_start": 3,
+     "line_end": 3
+    },
+    {
+     "transcript": "session-04_2025-11-03",
+     "date": "2025-11-03",
+     "seq": 3,
+     "line_start": 10,
+     "line_end": 10
+    }
+   ],
+   "merged_count": 4
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness signed the gate log at all.",
+   "shared_fact": "whether he signed the gate log",
+   "explanation": "In the first session the witness stated \"I never signed the gate log,\" an unqualified denial of ever signing. In the second session he stated \"I signed the gate log at 06:40, not at 06:50,\" expressly affirming that he signed it. The denial and the affirmation concern the identical act and cannot both be true, so the conflict is visible on the face of the answers.",
+   "quote_a": "I never signed the gate log.",
+   "quote_b": "I signed the gate log at 06:40",
+   "session_a": {
+    "transcript": "session-03_2025-08-27",
+    "date": "2025-08-27",
+    "seq": 1,
+    "speaker": "TOMASZ",
+    "line_start": 2,
+    "line_end": 2,
+    "question": "",
+    "answer": "I never signed the gate log."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-11-03",
+    "date": "2025-11-03",
+    "seq": 2,
+    "speaker": "Witness",
+    "line_start": 8,
+    "line_end": 8,
+    "question": "",
+    "answer": "I signed the gate log at 06:40, not at 06:50. The signature is mine."
+   },
+   "assertions": {
+    "a": "I never signed the gate log.",
+    "b": "I signed the gate log at 06:40, not at 06:50"
+   },
+   "pair_reason": "denies ever signing the gate log but describes signing it at 06:40",
+   "assertion_ids": {
+    "a": "T2-1-1",
+    "b": "T3-2-1"
+   },
+   "basis": "quotes",
+   "score": 73,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"never\") while the other side affirms."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 75% - the texts argue the same facts."
+    },
+    {
+     "key": "absolutes",
+     "label": "Unqualified language",
+     "points": 6,
+     "evidence": "session 1 uses absolute phrasing (\"never\") - hard to walk back later."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "never"
+     ],
+     "hedges": [],
+     "absolutes": [
+      "never"
+     ],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "06:40"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.75,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2025-02-06",
+     "date": "2025-02-06",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 11
+    },
+    {
+     "transcript": "session-02_2025-05-19",
+     "date": "2025-05-19",
+     "seq": 1,
+     "line_start": 4,
+     "line_end": 4
+    },
+    {
+     "transcript": "session-03_2025-08-27",
+     "date": "2025-08-27",
+     "seq": 0,
+     "line_start": 1,
+     "line_end": 1
+    },
+    {
+     "transcript": "session-04_2025-11-03",
+     "date": "2025-11-03",
+     "seq": 2,
+     "line_start": 8,
+     "line_end": 8
+    },
+    {
+     "transcript": "session-03_2025-08-27",
+     "date": "2025-08-27",
+     "seq": 1,
+     "line_start": 2,
+     "line_end": 2
+    }
+   ],
+   "merged_count": 5
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness ever signed the gate log.",
+   "shared_fact": "whether the witness signed the gate log",
+   "explanation": "Session 1 states 'I signed the gate log at 06:40,' an explicit affirmation of the act. Session 2 states 'I never signed the gate log,' an explicit denial of the same act. Affirmation and denial appear in the plain words of each answer, with no inference required to see the contradiction.",
+   "quote_a": "I signed the gate log at 06:40",
+   "quote_b": "I never signed the gate log.",
+   "session_a": {
+    "transcript": "session-01_2025-02-06",
+    "date": "2025-02-06",
+    "seq": 5,
+    "speaker": "A",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "Did you sign the gate log?",
+    "answer": "I signed the gate log at 06:40, before I went to the control room."
+   },
+   "session_b": {
+    "transcript": "session-03_2025-08-27",
+    "date": "2025-08-27",
+    "seq": 1,
+    "speaker": "TOMASZ",
+    "line_start": 2,
+    "line_end": 2,
+    "question": "",
+    "answer": "I never signed the gate log."
+   },
+   "assertions": {
+    "a": "I signed the gate log at 06:40",
+    "b": "I never signed the gate log."
+   },
+   "pair_reason": "says he signed the gate log at 06:40 but later denies ever signing it",
+   "assertion_ids": {
+    "a": "T0-5-1",
+    "b": "T2-1-1"
+   },
+   "basis": "quotes",
+   "score": 73,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"never\") while the other side affirms."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 75% - the texts argue the same facts."
+    },
+    {
+     "key": "absolutes",
+     "label": "Unqualified language",
+     "points": 6,
+     "evidence": "session 2 uses absolute phrasing (\"never\") - hard to walk back later."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "06:40"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "never"
+     ],
+     "hedges": [],
+     "absolutes": [
+      "never"
+     ],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.75,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2025-02-06",
+     "date": "2025-02-06",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 11
+    },
+    {
+     "transcript": "session-04_2025-11-03",
+     "date": "2025-11-03",
+     "seq": 2,
+     "line_start": 8,
+     "line_end": 8
+    },
+    {
+     "transcript": "session-01_2025-02-06",
+     "date": "2025-02-06",
+     "seq": 5,
+     "line_start": 14,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-03_2025-08-27",
+     "date": "2025-08-27",
+     "seq": 1,
+     "line_start": 2,
+     "line_end": 2
+    },
+    {
+     "transcript": "session-02_2025-05-19",
+     "date": "2025-05-19",
+     "seq": 2,
+     "line_start": 6,
+     "line_end": 6
+    }
+   ],
+   "merged_count": 5
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness personally signed the gate log.",
+   "shared_fact": "whether the witness signed the gate log",
+   "explanation": "Session 1 explicitly affirms the act: 'I signed the gate log at 06:40, before I went to the control room.' Session 2 explicitly denies it: 'I never signed the gate log,' adding that 'Marta signed it for me because my hands were full.' The words 'I signed' and 'I never signed' cannot both be true of the same log entry.",
+   "quote_a": "I signed the gate log at 06:40, before I went to the control room.",
+   "quote_b": "I never signed the gate log.",
+   "session_a": {
+    "transcript": "session-01_2025-02-06",
+    "date": "2025-02-06",
+    "seq": 5,
+    "speaker": "A",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "Did you sign the gate log?",
+    "answer": "I signed the gate log at 06:40, before I went to the control room."
+   },
+   "session_b": {
+    "transcript": "session-02_2025-05-19",
+    "date": "2025-05-19",
+    "seq": 2,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 6,
+    "question": "",
+    "answer": "I never signed the gate log. Marta signed it for me because my hands were full."
+   },
+   "assertions": {
+    "a": "I signed the gate log at 06:40",
+    "b": "I never signed the gate log"
+   },
+   "pair_reason": "Says he signed the gate log while B denies ever signing it",
+   "assertion_ids": {
+    "a": "T0-5-1",
+    "b": "T1-2-1"
+   },
+   "basis": "quotes",
+   "score": 73,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"never\") while the other side affirms."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 38% - the texts argue the same facts."
+    },
+    {
+     "key": "absolutes",
+     "label": "Unqualified language",
+     "points": 6,
+     "evidence": "session 2 uses absolute phrasing (\"never\") - hard to walk back later."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "06:40"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "never"
+     ],
+     "hedges": [],
+     "absolutes": [
+      "never"
+     ],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.38,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2025-02-06",
+     "date": "2025-02-06",
+     "seq": 5,
+     "line_start": 14,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-02_2025-05-19",
+     "date": "2025-05-19",
+     "seq": 2,
+     "line_start": 6,
+     "line_end": 6
+    }
+   ],
+   "merged_count": 2
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the amber light at the panel was illuminated at all when the witness reached it.",
+   "shared_fact": "state of the amber light at the panel",
+   "explanation": "Session 1 states \"The amber light was not on when I reached the panel,\" an explicit denial that the light was lit at that moment. Session 2 states \"The amber light was flashing when I reached the panel,\" which explicitly affirms that the same light was illuminated, albeit intermittently, at the same moment. The two answers assign incompatible states to the same fact on the face of the statements, so no inferential step is needed to see the contradiction.",
+   "quote_a": "The amber light was not on when I reached the panel.",
+   "quote_b": "The amber light was flashing when I reached the panel.",
+   "session_a": {
+    "transcript": "session-03_2025-08-27",
+    "date": "2025-08-27",
+    "seq": 6,
+    "speaker": "TOMASZ",
+    "line_start": 7,
+    "line_end": 7,
+    "question": "",
+    "answer": "The amber light was not on when I reached the panel."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-11-03",
+    "date": "2025-11-03",
+    "seq": 7,
+    "speaker": "Witness",
+    "line_start": 18,
+    "line_end": 18,
+    "question": "",
+    "answer": "The amber light was flashing when I reached the panel."
+   },
+   "assertions": {
+    "a": "The amber light was not on when I reached the panel.",
+    "b": "The amber light was flashing when I reached the panel"
+   },
+   "pair_reason": "amber light was not on vs was flashing when he reached the panel",
+   "assertion_ids": {
+    "a": "T2-6-1",
+    "b": "T3-7-1"
+   },
+   "basis": "quotes",
+   "score": 67,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 67% - the texts argue the same facts."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "was not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.67,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2025-02-06",
+     "date": "2025-02-06",
+     "seq": 15,
+     "line_start": 29,
+     "line_end": 29
+    },
+    {
+     "transcript": "session-04_2025-11-03",
+     "date": "2025-11-03",
+     "seq": 7,
+     "line_start": 18,
+     "line_end": 18
+    },
+    {
+     "transcript": "session-03_2025-08-27",
+     "date": "2025-08-27",
+     "seq": 6,
+     "line_start": 7,
+     "line_end": 7
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "The number of pallets on the loading bay.",
+   "shared_fact": "number of pallets on the loading bay",
+   "explanation": "Session 1 states a definite count: \"There were two pallets on the loading bay when I arrived.\" Session 2 gives a different definite count and expressly rejects the earlier figure: \"There were three pallets on the loading bay, not two.\" Neither statement is hedged or estimated, so the numbers directly contradict each other.",
+   "quote_a": "There were two pallets on the loading bay when I arrived.",
+   "quote_b": "There were three pallets on the loading bay, not two.",
+   "session_a": {
+    "transcript": "session-01_2025-02-06",
+    "date": "2025-02-06",
+    "seq": 9,
+    "speaker": "A",
+    "line_start": 20,
+    "line_end": 20,
+    "question": "How many pallets were on the loading bay?",
+    "answer": "There were two pallets on the loading bay when I arrived."
+   },
+   "session_b": {
+    "transcript": "session-02_2025-05-19",
+    "date": "2025-05-19",
+    "seq": 4,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 10,
+    "question": "",
+    "answer": "There were three pallets on the loading bay, not two. One was wrapped in blue film."
+   },
+   "assertions": {
+    "a": "There were two pallets on the loading bay when I arrived",
+    "b": "There were three pallets on the loading bay, not two"
+   },
+   "pair_reason": "Gives a different pallet count at the loading bay",
+   "assertion_ids": {
+    "a": "T0-9-1",
+    "b": "T1-4-1"
+   },
+   "basis": "quotes",
+   "score": 67,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 57% - the texts argue the same facts."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.57,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2025-02-06",
+     "date": "2025-02-06",
+     "seq": 9,
+     "line_start": 20,
+     "line_end": 20
+    },
+    {
+     "transcript": "session-02_2025-05-19",
+     "date": "2025-05-19",
+     "seq": 4,
+     "line_start": 10,
+     "line_end": 10
+    },
+    {
+     "transcript": "session-04_2025-11-03",
+     "date": "2025-11-03",
+     "seq": 4,
+     "line_start": 12,
+     "line_end": 12
+    },
+    {
+     "transcript": "session-03_2025-08-27",
+     "date": "2025-08-27",
+     "seq": 3,
+     "line_start": 4,
+     "line_end": 4
+    }
+   ],
+   "merged_count": 4
+  },
+  {
+   "type": "inferential",
+   "model_type": "inferential",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "When Ravi arrived relative to the witness's arrival and the start of the reset.",
+   "shared_fact": "when Ravi arrived relative to the witness",
+   "explanation": "Session 1 says \"Ravi was already in the control room when I arrived,\" placing Ravi there before the witness arrived. Session 2 says \"Ravi came in behind me after I started the reset, not before,\" placing Ravi's entry after the reset began. Each account is coherent alone and becomes contradictory only when the arrival and reset sequence is connected.",
+   "quote_a": "Ravi was already in the control room when I arrived.",
+   "quote_b": "Ravi came in behind me after I started the reset, not before.",
+   "session_a": {
+    "transcript": "session-02_2025-05-19",
+    "date": "2025-05-19",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 12,
+    "line_end": 12,
+    "question": "",
+    "answer": "Ravi was already in the control room when I arrived. He was checking the temperature log."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-11-03",
+    "date": "2025-11-03",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "",
+    "answer": "Ravi came in behind me after I started the reset, not before."
+   },
+   "assertions": {
+    "a": "Ravi was already in the control room when I arrived",
+    "b": "Ravi came in behind me after I started the reset, not before"
+   },
+   "pair_reason": "Says Ravi was already in the control room; B says Ravi came in behind him later.",
+   "assertion_ids": {
+    "a": "T1-5-1",
+    "b": "T3-5-1"
+   },
+   "basis": "quotes",
+   "score": 65,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "Same named subject",
+     "points": 8,
+     "evidence": "Both texts concern Ravi."
+    },
+    {
+     "key": "coherence",
+     "label": "Grounded inference",
+     "points": 4,
+     "evidence": "Both texts share a concrete subject, supporting a genuine inferential conflict."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Ravi"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Ravi"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.08,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-02_2025-05-19",
+     "date": "2025-05-19",
+     "seq": 5,
+     "line_start": 12,
+     "line_end": 12
+    },
+    {
+     "transcript": "session-04_2025-11-03",
+     "date": "2025-11-03",
+     "seq": 5,
+     "line_start": 14,
+     "line_end": 14
+    }
+   ]
+  },
+  {
+   "type": "inferential",
+   "model_type": "inferential",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether another person, Ravi, was present in the control room during the witness's reset.",
+   "shared_fact": "who was in the control room",
+   "explanation": "Session 1 gives a blanket absence claim: \"Nobody else was in the control room when I started the reset.\" Session 2 supplies a person in that same room: \"Ravi was already in the control room when I arrived.\" The two are reconciled only by reasoning that Ravi, already present at arrival, remained through the start of the reset; on the face of the words one denies and the other supplies a second person.",
+   "quote_a": "Nobody else was in the control room when I started the reset",
+   "quote_b": "Ravi was already in the control room when I arrived",
+   "session_a": {
+    "transcript": "session-01_2025-02-06",
+    "date": "2025-02-06",
+    "seq": 11,
+    "speaker": "A",
+    "line_start": 23,
+    "line_end": 23,
+    "question": "Did anyone else enter the control room while you were there?",
+    "answer": "Nobody else was in the control room when I started the reset."
+   },
+   "session_b": {
+    "transcript": "session-02_2025-05-19",
+    "date": "2025-05-19",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 12,
+    "line_end": 12,
+    "question": "",
+    "answer": "Ravi was already in the control room when I arrived. He was checking the temperature log."
+   },
+   "assertions": {
+    "a": "Nobody else was in the control room when I started the reset",
+    "b": "Ravi was already in the control room when I arrived"
+   },
+   "pair_reason": "Says the control room was empty while B places Ravi in it",
+   "assertion_ids": {
+    "a": "T0-11-1",
+    "b": "T1-5-1"
+   },
+   "basis": "quotes",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"nobody\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither text names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "nobody"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Ravi"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.22,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2025-02-06",
+     "date": "2025-02-06",
+     "seq": 11,
+     "line_start": 23,
+     "line_end": 23
+    },
+    {
+     "transcript": "session-02_2025-05-19",
+     "date": "2025-05-19",
+     "seq": 5,
+     "line_start": 12,
+     "line_end": 12
+    },
+    {
+     "transcript": "session-03_2025-08-27",
+     "date": "2025-08-27",
+     "seq": 4,
+     "line_start": 5,
+     "line_end": 5
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness was still on site after 18:00 that evening.",
+   "shared_fact": "whether the witness was on site after 18:00 that evening",
+   "explanation": "The first answer, \"I left the site before six that evening,\" expressly places his departure before 18:00. The later answer, \"I was still on site at 18:20 when the relief supervisor arrived,\" expressly places him on site twenty minutes after six. These are flatly opposed assertions about his presence at the same time.",
+   "quote_a": "I left the site before six that evening",
+   "quote_b": "I was still on site at 18:20",
+   "session_a": {
+    "transcript": "session-01_2025-02-06",
+    "date": "2025-02-06",
+    "seq": 13,
+    "speaker": "A",
+    "line_start": 26,
+    "line_end": 26,
+    "question": "When did you leave the site?",
+    "answer": "I left the site before six that evening."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-11-03",
+    "date": "2025-11-03",
+    "seq": 6,
+    "speaker": "Witness",
+    "line_start": 16,
+    "line_end": 16,
+    "question": "",
+    "answer": "I was still on site at 18:20 when the relief supervisor arrived."
+   },
+   "assertions": {
+    "a": "I left the site before six that evening",
+    "b": "I was still on site at 18:20"
+   },
+   "pair_reason": "left before 18:00 but still on site at 18:20",
+   "assertion_ids": {
+    "a": "T0-13-1",
+    "b": "T3-6-1"
+   },
+   "basis": "quotes",
+   "score": 37,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "No negation found",
+     "points": -8,
+     "evidence": "A direct contradiction usually carries an explicit denial; none was found in either text."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "six"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "18:20"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": 20,
+    "content_overlap": 0.17,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2025-02-06",
+     "date": "2025-02-06",
+     "seq": 13,
+     "line_start": 26,
+     "line_end": 26
+    },
+    {
+     "transcript": "session-04_2025-11-03",
+     "date": "2025-11-03",
+     "seq": 6,
+     "line_start": 16,
+     "line_end": 16
+    },
+    {
+     "transcript": "session-03_2025-08-27",
+     "date": "2025-08-27",
+     "seq": 5,
+     "line_start": 6,
+     "line_end": 6
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "The time the witness left the site that evening.",
+   "shared_fact": "time the witness left the site",
+   "explanation": "Session 1 fixes departure \"before six that evening,\" while Session 2 says \"I stayed on site until about 18:20.\" 18:20 is after six, so he cannot both have left before 18:00 and remained until 18:20. The qualifier \"about\" does not stretch back before 18:00, so the accounts assign incompatible times to the same departure.",
+   "quote_a": "I left the site before six that evening",
+   "quote_b": "I stayed on site until about 18:20",
+   "session_a": {
+    "transcript": "session-01_2025-02-06",
+    "date": "2025-02-06",
+    "seq": 13,
+    "speaker": "A",
+    "line_start": 26,
+    "line_end": 26,
+    "question": "When did you leave the site?",
+    "answer": "I left the site before six that evening."
+   },
+   "session_b": {
+    "transcript": "session-02_2025-05-19",
+    "date": "2025-05-19",
+    "seq": 6,
+    "speaker": "Witness",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "",
+    "answer": "I stayed on site until about 18:20, when the relief supervisor arrived."
+   },
+   "assertions": {
+    "a": "I left the site before six that evening",
+    "b": "I stayed on site until about 18:20"
+   },
+   "pair_reason": "Gives an incompatible time for leaving the site",
+   "assertion_ids": {
+    "a": "T0-13-1",
+    "b": "T1-6-1"
+   },
+   "basis": "quotes",
+   "score": 31,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "No negation found",
+     "points": -8,
+     "evidence": "A direct contradiction usually carries an explicit denial; none was found in either text."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": -6,
+     "evidence": "session 2: \"about 0\" - imprecise recall lowers certainty."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "six"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [
+      "about 0"
+     ],
+     "absolutes": [],
+     "times": [
+      "18:20"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": 20,
+    "content_overlap": 0.14,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2025-02-06",
+     "date": "2025-02-06",
+     "seq": 13,
+     "line_start": 26,
+     "line_end": 26
+    },
+    {
+     "transcript": "session-02_2025-05-19",
+     "date": "2025-05-19",
+     "seq": 6,
+     "line_start": 14,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-03_2025-08-27",
+     "date": "2025-08-27",
+     "seq": 5,
+     "line_start": 6,
+     "line_end": 6
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Who authored the signature on the gate log.",
+   "shared_fact": "authorship of the gate log signature",
+   "explanation": "\"Marta signed it for me\" attributes authorship of the signature to Marta, while \"The signature is mine\" attributes it to the witness. These are incompatible actors for the same act of signing. The conflict is visible on the face of the two statements.",
+   "quote_a": "Marta signed it for me because my hands were full.",
+   "quote_b": "The signature is mine.",
+   "session_a": {
+    "transcript": "session-02_2025-05-19",
+    "date": "2025-05-19",
+    "seq": 2,
+    "speaker": "Witness",
+    "line_start": 6,
+    "line_end": 6,
+    "question": "",
+    "answer": "I never signed the gate log. Marta signed it for me because my hands were full."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-11-03",
+    "date": "2025-11-03",
+    "seq": 2,
+    "speaker": "Witness",
+    "line_start": 8,
+    "line_end": 8,
+    "question": "",
+    "answer": "I signed the gate log at 06:40, not at 06:50. The signature is mine."
+   },
+   "assertions": {
+    "a": "Marta signed the gate log for me",
+    "b": "The signature on the gate log is mine"
+   },
+   "pair_reason": "Says Marta signed for him; B says the signature is his own.",
+   "assertion_ids": {
+    "a": "T1-2-2",
+    "b": "T3-2-2"
+   },
+   "basis": "quotes",
+   "score": 27,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "No negation found",
+     "points": -8,
+     "evidence": "A direct contradiction usually carries an explicit denial; none was found in either text."
+    },
+    {
+     "key": "coherence",
+     "label": "Weak support for 'direct'",
+     "points": -10,
+     "evidence": "No negation, no conflicting numbers, little word overlap - this reads more inferential than direct."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Marta"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-02_2025-05-19",
+     "date": "2025-05-19",
+     "seq": 2,
+     "line_start": 6,
+     "line_end": 6
+    },
+    {
+     "transcript": "session-04_2025-11-03",
+     "date": "2025-11-03",
+     "seq": 2,
+     "line_start": 8,
+     "line_end": 8
+    }
+   ]
+  }
+ ],
+ "dismissed": [],
+ "stats": {
+  "llm_calls": 17,
+  "llm_seconds": 169.2,
+  "llm_failures": 0,
+  "assertions": 45,
+  "candidates": 37,
+  "candidates_found": 37,
+  "statements": 32,
+  "sessions": 4,
+  "findings": 11,
+  "dismissed": 0,
+  "overrides": 0,
+  "elapsed_s": 49.4,
+  "strict": true,
+  "backend": "Claude Code CLI \u00b7 CLI default"
+ },
+ "elapsed_s": 49.4,
+ "case": "kestrel-wharf"
+}

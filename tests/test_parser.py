@@ -19,7 +19,7 @@ def check(name, cond, detail=""):
         FAILURES.append(name)
 
 
-SAMPLES = os.path.join(os.path.dirname(__file__), "..", "samples")
+SAMPLES = os.path.join(os.path.dirname(__file__), "..", "corpus", "samples")
 
 # --- 1. classic court-reporter format --------------------------------------
 classic = open(os.path.join(SAMPLES,

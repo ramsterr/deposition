@@ -63,7 +63,7 @@ delta2, _ = _time_delta_minutes(s_around8, s2)
 check("'around 8' vs '8:05' delta is 5 min", delta2 == 5, f"delta={delta2}")
 
 # --- transcripts from the samples ------------------------------------------
-sample = open(os.path.join(os.path.dirname(__file__), "..", "samples",
+sample = open(os.path.join(os.path.dirname(__file__), "..", "corpus", "samples",
                            "whitfield-deposition-2026-03-18.txt")).read()
 t = parse_transcript(sample, "March session")
 check("parser finds 13 witness answers", len(t.answers) == 13,
@@ -73,7 +73,7 @@ check("answer text clean",
       "Dana Whitfield" in first_a.text, first_a.text[:60])
 
 # --- scoring: direct pair should score high -------------------------------
-sample2 = open(os.path.join(os.path.dirname(__file__), "..", "samples",
+sample2 = open(os.path.join(os.path.dirname(__file__), "..", "corpus", "samples",
                             "whitfield-deposition-2026-09-04.txt")).read()
 t2 = parse_transcript(sample2, "September session")
 loc_a = t.answers[1].text   # "I was home all night... in bed by ten o'clock..."
@@ -118,6 +118,139 @@ check("unhedged 2-hour gap flagged as suspicious dismissal",
       any(f["key"] == "coherence" and f["points"] == -15
           for f in suspicious["breakdown"]),
       [f"{f['key']}:{f['points']}" for f in suspicious["breakdown"]])
+
+# --- regression: 02:47 vs 02:50 must never be DIRECT ----------------------
+arrest_a = ("At approximately 02:40 on 15 January the patient in bed 7 was "
+            "found unresponsive. The cardiac arrest team was called at 02:44 "
+            "and arrived at 02:47.")
+arrest_b = ('First, the time. I said "ten to three" and I have since looked '
+            'at the arrest sheet, which puts the arrest team on scene at '
+            '02:50. I do not think I was in the room before 02:50.')
+reg = score_pair(arrest_a, arrest_b, "direct",
+                 quote_a="arrived at 02:47",
+                 quote_b="which puts the arrest team on scene at 02:50")
+check("02:47 vs 02:50 is demoted from direct to imprecision",
+      reg["type"] == "false_positive", reg["type"])
+check("02:47 vs 02:50 override is auditable",
+      reg["model_type"] == "direct" and reg["overridden"]
+      and reg["guard"]["kind"] == "near_time", reg["guard"])
+check("02:47 vs 02:50 delta is 3 minutes",
+      reg["signals"]["time_delta_minutes"] == 3,
+      reg["signals"]["time_delta_minutes"])
+check("quotes are the scoring basis when grounded",
+      reg["basis"] == "quotes" and reg["quote_grounded"] == {
+          "a": True, "b": True}, (reg["basis"], reg["quote_grounded"]))
+check("demoted finding does not emit a false 'no negation' penalty",
+      not any(f["key"] == "negation" and f["points"] == -8
+              for f in reg["breakdown"]))
+
+# A real denial at the same near time is never overridden.
+denial = score_pair("I was there at 2:50 p.m.", "I was not there at 2:47 p.m.",
+                    "direct", quote_a="I was there at 2:50 p.m.",
+                    quote_b="I was not there at 2:47 p.m.")
+check("near time with a denial stays direct",
+      denial["type"] == "direct" and not denial["overridden"],
+      (denial["type"], denial["override_reason"]))
+
+# 30 minutes is outside the imprecision tolerance.
+thirty = score_pair("I arrived at 3:00 p.m.", "I arrived at 3:30 p.m.",
+                    "direct")
+check("30-minute gap is not demoted",
+      thirty["type"] == "direct" and not thirty["overridden"],
+      (thirty["type"], thirty["override_reason"]))
+
+# A bound is not a point reading: "before three" vs "3:15" is not 15-minute
+# imprecision, because the first statement excludes the second outright.
+bounded = score_pair("I left before three that afternoon.",
+                     "I spoke to him at 3:15 p.m. in the office.",
+                     "inferential",
+                     quote_a="I left before three that afternoon.",
+                     quote_b="I spoke to him at 3:15 p.m. in the office.")
+check("bounded time is not demoted as near-time imprecision",
+      bounded["type"] == "inferential" and not bounded["overridden"],
+      (bounded["type"], bounded["override_reason"],
+       bounded["signals"]["time_delta_minutes"]))
+
+# Near-equal quantities are imprecision; the guard can catch them too.
+quantity = score_pair("Twelve people were in the room.",
+                      "Fifteen people were in the room.", "direct")
+check("near-equal quantities are demoted",
+      quantity["type"] == "false_positive"
+      and quantity["guard"]["kind"] == "near_quantity",
+      quantity.get("guard"))
+
+# --- speech clock parsing --------------------------------------------------
+ten_to = analyze_statement("I went in at about ten to three.")
+check("'ten to three' parsed as 2:50",
+      any(n["value"] == 170 for n in ten_to.numbers if n["kind"] == "time"),
+      [n["raw"] for n in ten_to.numbers])
+quarter = analyze_statement("I spoke to him at quarter past three.")
+check("'quarter past three' parsed as 3:15",
+      any(n["value"] == 195 for n in quarter.numbers
+          if n["kind"] == "time"),
+      [n["raw"] for n in quarter.numbers])
+check("24-hour times are not relabelled as assumed p.m.",
+      all("assumed" not in n["raw"] for n in
+          analyze_statement("02:47 the team arrived.").numbers))
+
+# --- entity noise ----------------------------------------------------------
+noise = analyze_statement("The HCA was in there. Nobody else at that point.")
+check("sentence-initial filler is not a named entity",
+      "The" not in noise.entities and "Nobody" not in noise.entities,
+      noise.entities)
+
+# --- mutual denials are not asymmetry --------------------------------------
+mutual = score_pair("I did not go down there.", "I never went down there.",
+                    "direct")
+neg = [f for f in mutual["breakdown"] if f["key"] == "negation"]
+check("both sides denying is not scored as asymmetry",
+      neg and neg[0]["points"] == 0, neg)
+
+# --- silence, questions, and memory failures are not contradictions --------
+refusal = score_pair("No comment.", "I did not sound my horn.", "direct")
+check("'No comment' is dismissed as a non-answer",
+      refusal["type"] == "false_positive"
+      and refusal["guard"]["kind"] == "non_answer",
+      (refusal["type"], refusal.get("guard")))
+check("a non-answer does not earn negation asymmetry",
+      not any(f["key"] == "negation" and f["points"] == 16
+              for f in refusal["breakdown"]))
+
+caveat = score_pair("I would not swear to that.",
+                    "I saw him in the corridor.", "direct")
+check("'I would not swear' is a memory failure, not a denial",
+      caveat["type"] == "false_positive"
+      and caveat["guard"]["kind"] == "non_answer"
+      and not caveat["signals"]["a"]["negations"],
+      (caveat["type"], caveat.get("guard"),
+       caveat["signals"]["a"]["negations"]))
+
+question = score_pair("Did you sound your horn?",
+                      "No, I did not sound it.", "direct")
+check("a quoted question cannot support a contradiction",
+      question["type"] == "false_positive"
+      and question["guard"]["kind"] == "question",
+      (question["type"], question.get("guard")))
+
+hedged_denial = score_pair(
+    "I do not think I was in the room before 02:50.",
+    "02:41 — I went in.",
+    "inferential",
+    quote_a="I do not think I was in the room before 02:50.",
+    quote_b="02:41 — I went in.")
+check("a hedged denial is not treated as a pure non-answer",
+      hedged_denial["type"] == "inferential"
+      and not hedged_denial["overridden"]
+      and bool(hedged_denial["signals"]["a"]["negations"]),
+      (hedged_denial["type"], hedged_denial["override_reason"],
+       hedged_denial["signals"]["a"]["negations"]))
+
+bare_no = score_pair("I signed the sheet.", "no. verbal", "direct")
+check("a bare 'no' counts as a denial",
+      any(f["key"] == "negation" and f["points"] == 16
+          for f in bare_no["breakdown"])
+      and bare_no["score"] >= 55,
+      (bare_no["score"], bare_no["breakdown"]))
 
 print()
 if FAILURES:

@@ -15,19 +15,26 @@ individually before it is given up on.
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 import os
+import re
 import time
 from typing import Any, Callable
 
-from . import llm
-from .confidence import score_pair
+from . import llm, logging_setup
+from .confidence import is_non_answer, is_question, score_pair
 from .parser import Transcript, question_for
 
 LLM_CONCURRENCY = int(os.environ.get("LLM_CONCURRENCY", "6"))
 PAIR_CHUNK = int(os.environ.get("PAIR_CHUNK", "48"))       # assertions per pairing window
 EXTRACT_CHUNK = int(os.environ.get("EXTRACT_CHUNK", "28"))  # witness turns per extraction call
 CLASSIFY_BATCH = int(os.environ.get("CLASSIFY_BATCH", "6"))  # candidates per classify call
-MAX_CANDIDATES = 96        # safety cap on classification work
+MAX_CANDIDATES = int(os.environ.get("MAX_CANDIDATES", "96"))
+PIPELINE_STRICT = os.environ.get("PIPELINE_STRICT", "1").strip().lower() \
+    not in ("0", "false", "no", "off")
+
+logger = logging.getLogger("sworn.pipeline")
 
 ANALYST_SYSTEM = (
     "You are a forensic deposition analyst. You are precise, literal, and "
@@ -74,11 +81,24 @@ true, or that materially disagree about the same fact: location, time,
 chronology, counts, identity, capability, or what happened.
 - Be INCLUSIVE: subtle or borderline cases belong in this list; a later
   step verifies each pair carefully.
-- Do NOT pair statements that are about different events or subjects.
+- Pair when both statements address the same issue: the same act, time,
+  place, count, identity, or agency. Name that issue in "fact". If you
+  cannot name any shared issue, do not return the pair.
+- Include agency conflicts even when both events could be true in some
+  scenario: "I hit him" vs "he hit me"; "I stopped the pour" vs "the
+  building officer stopped us"; "I signed the sheet" vs "no, verbal".
+- Do NOT pair statements that are about different events or subjects, or
+  that merely share a person, place, or time.
+- Do NOT pair a question or a non-answer ("no comment", "I could not say",
+  "I do not recall") with anything. Those are silence, not evidence.
+- Do NOT pair an arrival/departure time with a duration, a vehicle's position
+  with a road-reopening time, or a general statement with a specific detail
+  unless they assign incompatible values to the SAME fact.
 - Do NOT pair statements that simply repeat or agree with each other.
 
 Return ONLY a JSON array:
-[{{"a": "<id from A>", "b": "<id from B>", "why": "<one short clause>"}}]
+[{{"a": "<id from A>", "b": "<id from B>", "why": "<one short clause>",
+   "fact": "<the single fact both statements address>"}}]
 Return [] if there are no plausible conflicts."""
 
 CLASSIFY_RULES = """Classify each candidate as exactly one of:
@@ -100,6 +120,24 @@ about the same event ("around 8" vs "8:05"; "maybe a dozen" vs "fifteen,
 maybe twenty"), consistent facts stated differently, memory phrasing, or
 statements about different events that merely sound similar.
 
+A question is not evidence. "No comment", "I could not say", "I do not
+recall", and "I would not swear to that" are refusals or memory failures,
+not denials of fact. Never classify one of those as DIRECT.
+
+Agency conflicts are DIRECT. "I hit him" against "he hit me", "I stopped
+the pour" against "the building officer stopped us", and "I signed the
+sheet" against "no, verbal" assign incompatible actors to the same act.
+Both vehicles can be moving and still only one is the striking vehicle.
+Do not dismiss a pair merely because both statements could be true in some
+hypothetical; ask whether the witness's account of who did what, whether
+something was written, or whether a person was present materially changes.
+
+A blanket absence claim ("nobody else", "just the HCA and patient", "no one
+came in") against a later account that another person was in the room is a
+real conflict, even when the later account says the person came in behind
+the witness. Both accounts are describing the same period; one says no third
+person, the other supplies one. Classify it as a conflict, not consistency.
+
 Decide as a lawyer would: would this be usable at trial to impeach the
 witness? When torn between DIRECT and INFERENTIAL, choose INFERENTIAL.
 When in doubt between a real conflict and imprecision, ask whether the
@@ -117,6 +155,7 @@ Witness answered: "{b_text}"
 
 The candidate conflict: "{claim_a}" vs "{claim_b}"
 Screening reason: {reason}
+Shared fact: {fact}
 
 {rules}
 
@@ -152,7 +191,8 @@ Witness answered: "{a_text}"
 SESSION 2 ({name_b}) - under question: {q_b}
 Witness answered: "{b_text}"
 The candidate conflict: "{claim_a}" vs "{claim_b}"
-Screening reason: {reason}"""
+Screening reason: {reason}
+Shared fact: {fact}"""
 
 
 def _turn_ref(t: Transcript, seq: int) -> dict:
@@ -173,6 +213,22 @@ def _chunk(items: list, size: int) -> list[list]:
     return [items[i:i + size] for i in range(0, len(items), size)]
 
 
+def _base_statement_id(raw: Any) -> str:
+    """Turn id prefix from either "T0-12" or "T0-12-3" (assertion suffix).
+
+    The model occasionally echoes the per-assertion id where the prompt asked
+    for the turn id. Accepting only the prefix keeps the turn mapping exact;
+    parsing the last dash-separated number would silently attach a claim to
+    the wrong turn whenever a turn produced more than one assertion.
+    """
+    match = re.match(r"^(T\d+-\d+)", str(raw or "").strip())
+    return match.group(1) if match else ""
+
+
+def _as_text(value: Any) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
 async def _extract_assertions(transcripts: list[Transcript],
                                progress: Callable, sem: asyncio.Semaphore,
                                stats: dict) -> dict[str, dict]:
@@ -181,44 +237,90 @@ async def _extract_assertions(transcripts: list[Transcript],
     jobs = []
 
     for ti, t in enumerate(transcripts):
-        for group in _chunk(t.answers, EXTRACT_CHUNK):
+        # A question is not an assertion, and "no comment"/"I could not say"
+        # is not evidence. Drop them before extraction so they cannot be
+        # paired later and reported as contradictions.
+        usable = [a for a in t.answers
+                  if not is_question(a.text) and not is_non_answer(a.text)]
+        for group in _chunk(usable, EXTRACT_CHUNK):
+            id_to_seq = {f"T{ti}-{a.seq}": a.seq for a in group}
             listing = "\n".join(
                 f"[T{ti}-{a.seq}] Q: {question_for(t.turns, a.seq)}\n"
                 f"        A: {a.text}"
                 for a in group)
             prompt = EXTRACTION_PROMPT.format(
                 label=f"TRANSCRIPT: {_session_label(t)}", listing=listing)
-            jobs.append((ti, prompt))
+            jobs.append((ti, id_to_seq, prompt))
 
-    async def run(ti: int, prompt: str):
+    async def run(ti: int, id_to_seq: dict[str, int], prompt: str):
         async with sem:
             stats["calls"] += 1
             try:
                 out = await llm.ask_json(prompt, ANALYST_SYSTEM,
                                          tier="fast")
-            except Exception:
-                return ti, None
-            return ti, out
+            except Exception as e:  # noqa: BLE001 - recorded, then surfaced
+                stats["llm_failures"] += 1
+                logger.error("extract window failed transcript=%d: %s",
+                             ti, e)
+                return ti, id_to_seq, None
+            return ti, id_to_seq, out
 
-    for fut in asyncio.as_completed([run(ti, p) for ti, p in jobs]):
-        ti, out = await fut
-        if out is None or not isinstance(out, list):
+    for fut in asyncio.as_completed([run(*job) for job in jobs]):
+        ti, id_to_seq, out = await fut
+        if out is None:
             continue
-        for item in out:
-            if not isinstance(item, dict) or "id" not in item or "statement" not in item:
+        if not isinstance(out, list):
+            stats["llm_failures"] += 1
+            logger.error("extract window returned %s, not an array",
+                         type(out).__name__)
+            continue
+
+        # If the model ignored every id but kept the listing order, fall back
+        # to positional mapping rather than dropping a whole window.
+        seen_bases = {_base_statement_id(item.get("id"))
+                      for item in out if isinstance(item, dict)}
+        positional = (len(out) == len(id_to_seq)
+                      and not any(b in id_to_seq for b in seen_bases))
+        ordered_ids = list(id_to_seq)
+
+        for pos, item in enumerate(out):
+            if not isinstance(item, dict):
                 continue
-            claims = str(item.get("claim", "")).strip()
-            if not claims:
+            claim = _as_text(item.get("claim"))
+            if not claim:
                 continue
-            assertions[str(item["id"])] = {
-                "id": str(item["id"]),
-                "statement": str(item["statement"]),
-                "claim": claims,
-                "topic": str(item.get("topic", "other")),
+            base = _base_statement_id(item.get("id")) \
+                or _base_statement_id(item.get("statement"))
+            if base not in id_to_seq:
+                if positional:
+                    base = ordered_ids[pos]
+                else:
+                    stats["dropped"] += 1
+                    logger.warning(
+                        "extract dropped assertion id=%r statement=%r",
+                        item.get("id"), item.get("statement"))
+                    continue
+            seq = id_to_seq[base]
+            aid = _as_text(item.get("id")) or base
+            if aid in assertions:
+                aid = f"{base}-{pos + 1}"
+            assertions[aid] = {
+                "id": aid,
+                "statement": base,
+                "seq": seq,
+                "claim": claim,
+                "topic": _as_text(item.get("topic")) or "other",
                 "transcript": ti,
             }
         progress(detail=f"{len(assertions)} assertions from "
                         f"{len(transcripts)} transcripts")
+
+    if stats["llm_failures"] and PIPELINE_STRICT:
+        raise RuntimeError(
+            f"Assertion extraction failed in {stats['llm_failures']} of "
+            f"{len(jobs)} windows. Refusing to publish a partial result; "
+            "check the backend and data/sworn.log, or set PIPELINE_STRICT=0 "
+            "to allow partial output.")
     return assertions
 
 
@@ -257,26 +359,53 @@ async def _pair_candidates(transcripts: list[Transcript], assertions: dict,
             try:
                 out = await llm.ask_json(prompt, ANALYST_SYSTEM,
                                          tier="fast")
-            except Exception:
+            except Exception as e:  # noqa: BLE001 - recorded, then surfaced
+                stats["llm_failures"] += 1
+                logger.error("pairing window failed %s/%s: %s", i, j, e)
                 return i, j, None
             return i, j, out
 
     for fut in asyncio.as_completed([run(job) for job in jobs]):
-        _, _, out = await fut
-        if out is None or not isinstance(out, list):
+        i, j, out = await fut
+        if out is None:
+            continue
+        if not isinstance(out, list):
+            stats["llm_failures"] += 1
+            logger.error("pairing window %s/%s returned %s, not an array",
+                         i, j, type(out).__name__)
             continue
         for item in out:
             if not isinstance(item, dict):
                 continue
-            a, b = str(item.get("a", "")), str(item.get("b", ""))
+            a, b = _as_text(item.get("a")), _as_text(item.get("b"))
+            fact = _as_text(item.get("fact"))
             if a in assertions and b in assertions \
                     and (a, b) not in seen \
                     and assertions[a]["transcript"] != assertions[b]["transcript"]:
+                if is_question(assertions[a]["claim"]) \
+                        or is_question(assertions[b]["claim"]) \
+                        or is_non_answer(assertions[a]["claim"]) \
+                        or is_non_answer(assertions[b]["claim"]):
+                    stats["dropped"] += 1
+                    logger.info("pairing dropped question/non-answer %r/%r",
+                                a, b)
+                    continue
                 seen.add((a, b))
                 candidates.append({
                     "a": assertions[a], "b": assertions[b],
-                    "why": str(item.get("why", "")).strip()})
+                    "why": _as_text(item.get("why")),
+                    "fact": fact})
+            elif a and b:
+                stats["dropped"] += 1
+                logger.debug("pairing ignored unknown pair %r/%r", a, b)
         progress(detail=f"{len(candidates)} candidate conflicts")
+
+    if stats["llm_failures"] and PIPELINE_STRICT:
+        raise RuntimeError(
+            f"Cross-session pairing failed in {stats['llm_failures']} of "
+            f"{len(jobs)} windows. Refusing to publish a partial result; "
+            "check the backend and data/sworn.log, or set PIPELINE_STRICT=0 "
+            "to allow partial output.")
     return candidates
 
 
@@ -288,8 +417,8 @@ def _classify_contexts(candidates: list[dict],
         ta, tb = cand["a"], cand["b"]
         t_a = transcripts[ta["transcript"]]
         t_b = transcripts[tb["transcript"]]
-        ref_a = _turn_ref(t_a, int(ta["statement"].split("-")[-1]))
-        ref_b = _turn_ref(t_b, int(tb["statement"].split("-")[-1]))
+        ref_a = _turn_ref(t_a, int(ta["seq"]))
+        ref_b = _turn_ref(t_b, int(tb["seq"]))
         ctxs.append({
             "name_a": _session_label(t_a), "name_b": _session_label(t_b),
             "q_a": ref_a["question"] or "(not recorded)",
@@ -298,26 +427,51 @@ def _classify_contexts(candidates: list[dict],
             "b_text": ref_b["answer"],
             "claim_a": ta["claim"], "claim_b": tb["claim"],
             "reason": cand["why"] or "(unspecified)",
+            "fact": cand.get("fact") or "(not stated)",
             "session_a": ref_a, "session_b": ref_b,
+            "assertion_a": ta["id"], "assertion_b": tb["id"],
         })
     return ctxs
 
 
+_TYPE_ALIASES = {
+    "direct": "direct",
+    "inferential": "inferential",
+    "false_positive": "false_positive",
+    "false-positive": "false_positive",
+    "false positive": "false_positive",
+    "imprecision": "false_positive",
+    "fp": "false_positive",
+}
+
+
+def _norm_type(value: Any) -> str:
+    return _TYPE_ALIASES.get(str(value or "").strip().lower(), "")
+
+
 def _valid_classification(res: Any) -> bool:
-    return isinstance(res, dict) and str(res.get("type", "")).lower() \
-        in ("direct", "inferential", "false_positive")
+    return isinstance(res, dict) and bool(_norm_type(res.get("type")))
 
 
 def _assemble_finding(res: dict, ctx: dict) -> dict:
+    model_type = _norm_type(res.get("type"))
+    shared_fact = ctx.get("fact") or ""
+    if shared_fact == "(not stated)":
+        shared_fact = ""
     return {
-        "type": str(res["type"]).lower(),
-        "conflict_point": str(res.get("conflict_point", "")).strip(),
-        "explanation": str(res.get("explanation", "")).strip(),
-        "quote_a": str(res.get("quote_a", "")).strip(),
-        "quote_b": str(res.get("quote_b", "")).strip(),
+        "type": model_type,
+        "model_type": model_type,
+        "overridden": False,
+        "override_reason": "",
+        "conflict_point": _as_text(res.get("conflict_point")) or shared_fact,
+        "shared_fact": shared_fact,
+        "explanation": _as_text(res.get("explanation")),
+        "quote_a": _as_text(res.get("quote_a")),
+        "quote_b": _as_text(res.get("quote_b")),
         "session_a": ctx["session_a"], "session_b": ctx["session_b"],
         "assertions": {"a": ctx["claim_a"], "b": ctx["claim_b"]},
         "pair_reason": ctx["reason"],
+        "assertion_ids": {"a": ctx["assertion_a"], "b": ctx["assertion_b"]},
     }
 
 
@@ -355,9 +509,15 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
             try:
                 res = await llm.ask_json(prompt, ANALYST_SYSTEM,
                                          tier="primary")
-            except Exception:
+            except Exception as e:  # noqa: BLE001 - items retried singly
+                stats["llm_failures"] += 1
+                logger.error("classify batch failed items=%s: %s",
+                             batch, e)
                 return {}
         if not isinstance(res, list):
+            stats["llm_failures"] += 1
+            logger.error("classify batch returned %s, not an array",
+                         type(res).__name__)
             return {}
         results: dict[int, dict] = {}
         for item in res:
@@ -376,18 +536,26 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
         return results
 
     async def classify_one(i: int):
+        ctx = ctxs[i]
         async with sem:
             stats["calls"] += 1
             try:
                 res = await llm.ask_json(
-                    CLASSIFY_PROMPT.format(rules=CLASSIFY_RULES, **ctxs[i]),
+                    CLASSIFY_PROMPT.format(rules=CLASSIFY_RULES, **ctx),
                     ANALYST_SYSTEM, tier="primary")
-            except Exception:
+            except Exception as e:  # noqa: BLE001 - surfaces under strict
+                stats["llm_failures"] += 1
+                logger.error("classify item failed %s/%s: %s",
+                             ctx["assertion_a"], ctx["assertion_b"], e)
                 res = None
         if not _valid_classification(res):
             counter["skipped"] += 1
+            logger.error(
+                "classify item unreadable A=%r B=%r reply=%r",
+                ctx["claim_a"], ctx["claim_b"],
+                (json.dumps(res) if res is not None else None))
         else:
-            out.append(_assemble_finding(res, ctxs[i]))
+            out.append(_assemble_finding(res, ctx))
         counter["done"] += 1
         report()
 
@@ -406,30 +574,161 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
         progress(detail=f"{len(missing)} of {total} candidates need "
                        "individual verification")
         await asyncio.gather(*[classify_one(i) for i in missing])
+
+    if counter["skipped"] and PIPELINE_STRICT:
+        raise RuntimeError(
+            f"{counter['skipped']} of {total} candidates could not be "
+            "classified after retries. Refusing to publish a partial "
+            "result; check data/sworn.log, or set PIPELINE_STRICT=0 to "
+            "allow partial output.")
     return out
 
 
 def _dedupe(findings: list[dict]) -> list[dict]:
-    """Prevent near-identical findings (same turns, same type)."""
+    """Collapse the same repeated assertion across session pairs.
+
+    A witness who says "I left before three" in three sessions produces the
+    same conflict against one later denial in each session pair. The old key
+    included the turn pair, so the UI showed three cards and the classifier
+    could type them differently. Merge by the shared fact and by the quoted
+    assertion text instead, keep the strongest label, and preserve every
+    source citation on the surviving card.
+    """
+    severity = {"direct": 2, "inferential": 1, "false_positive": 0}
+
+    def norm(text: str) -> str:
+        return re.sub(r"[^a-z0-9:]+", " ", (text or "").lower()).strip()
+
+    def tokens(text: str) -> set[str]:
+        return set(norm(text).split())
+
+    def jaccard(a: str, b: str) -> float:
+        ta, tb = tokens(a), tokens(b)
+        if not ta or not tb:
+            return 0.0
+        return len(ta & tb) / len(ta | tb)
+
+    def similar(a: str, b: str) -> bool:
+        na, nb = norm(a), norm(b)
+        if na == nb:
+            return True
+        if na and nb and (na in nb or nb in na):
+            return True
+        return jaccard(a, b) >= 0.8
+
+    def fact(f: dict) -> str:
+        return f.get("shared_fact") or f.get("conflict_point") or ""
+
+    def same_finding(f: dict, g: dict) -> bool:
+        direct = similar(f["quote_a"], g["quote_a"]) \
+            and similar(f["quote_b"], g["quote_b"])
+        swapped = similar(f["quote_a"], g["quote_b"]) \
+            and similar(f["quote_b"], g["quote_a"])
+        if direct or swapped:
+            return True
+        one_side = (
+            similar(f["quote_a"], g["quote_a"])
+            or similar(f["quote_a"], g["quote_b"])
+            or similar(f["quote_b"], g["quote_a"])
+            or similar(f["quote_b"], g["quote_b"]))
+        shared_sim = jaccard(f.get("shared_fact", ""),
+                             g.get("shared_fact", ""))
+        point_sim = jaccard(f.get("conflict_point", ""),
+                            g.get("conflict_point", ""))
+        return one_side and max(shared_sim, point_sim) >= 0.4
+
+    def citation(f: dict) -> list[dict]:
+        out = []
+        for side in ("session_a", "session_b"):
+            s = f[side]
+            out.append({
+                "transcript": s["transcript"],
+                "date": s.get("date", ""),
+                "seq": s["seq"],
+                "line_start": s.get("line_start"),
+                "line_end": s.get("line_end"),
+            })
+        return out
+
     kept: list[dict] = []
-    seen: set[tuple] = set()
     for f in findings:
-        key = (f["session_a"]["transcript"], f["session_a"]["seq"],
-               f["session_b"]["transcript"], f["session_b"]["seq"], f["type"])
-        if key in seen:
+        f.setdefault("citations", citation(f))
+        match = next((i for i, g in enumerate(kept)
+                      if same_finding(f, g)), None)
+        if match is None:
+            kept.append(f)
             continue
-        seen.add(key)
-        kept.append(f)
+        current = kept[match]
+        merged: list[dict] = []
+        seen: set[tuple] = set()
+        for c in current["citations"] + f["citations"]:
+            key = (c["transcript"], c["seq"])
+            if key not in seen:
+                seen.add(key)
+                merged.append(c)
+        take_new = (severity.get(f["type"], -1)
+                    > severity.get(current["type"], -1)) or (
+            severity.get(f["type"], -1) == severity.get(current["type"], -1)
+            and f.get("score", 0) > current.get("score", 0))
+        winner, loser = (f, current) if take_new else (current, f)
+        winner["citations"] = merged
+        winner["merged_count"] = len(merged)
+        kept[match] = winner
+        logger.info("merged duplicate findings %s/%s -> %s (%d citations)",
+                    loser["type"], winner["type"], winner["type"],
+                    len(merged))
+        if loser["type"] != winner["type"]:
+            logger.warning(
+                "same fact typed %s and %s; kept %s. A=%r B=%r",
+                loser["type"], winner["type"], winner["type"],
+                winner["quote_a"], winner["quote_b"])
+    return kept
+
+
+def _cap_candidates(candidates: list[dict], cap: int) -> list[dict]:
+    """Round-robin cap so no session pair is starved by an early pair.
+
+    Candidates are sorted by assertion id. Taking the first N would classify
+    only the earliest transcript pair when a matter has many sessions. The
+    cap instead takes one from each pair in turn.
+    """
+    if len(candidates) <= cap:
+        return candidates
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for c in candidates:
+        key = (c["a"]["transcript"], c["b"]["transcript"])
+        groups.setdefault(key, []).append(c)
+    kept: list[dict] = []
+    depth = 0
+    while len(kept) < cap:
+        added = False
+        for group in groups.values():
+            if depth < len(group):
+                kept.append(group[depth])
+                added = True
+                if len(kept) >= cap:
+                    break
+        if not added:
+            break
+        depth += 1
+    logger.warning("candidate cap applied: %d -> %d across %d session pairs",
+                   len(candidates), len(kept), len(groups))
     return kept
 
 
 async def run_analysis(transcripts: list[Transcript],
                        progress: Callable) -> dict:
     """Full pipeline. `progress(key=..., detail=...)` updates the job state."""
-    stats = {"calls": 0}
+    logging_setup.setup()
+    stats = {"calls": 0, "llm_failures": 0, "dropped": 0}
     llm_before = llm.call_stats()
     sem = asyncio.Semaphore(LLM_CONCURRENCY)
     t0 = time.time()
+    logger.info("analysis start sessions=%d statements=%d backend=%s "
+                "strict=%s concurrency=%d",
+                len(transcripts),
+                sum(len(t.answers) for t in transcripts),
+                llm.backend_name(), PIPELINE_STRICT, LLM_CONCURRENCY)
 
     progress("extract", "Extracting factual assertions from each session")
     assertions = await _extract_assertions(transcripts, progress, sem, stats)
@@ -443,21 +742,49 @@ async def run_analysis(transcripts: list[Transcript],
                                         progress, sem, stats)
     # deterministic order so the safety cap never depends on call timing
     candidates.sort(key=lambda c: (c["a"]["id"], c["b"]["id"]))
+    candidates_found = len(candidates)
     if len(candidates) > MAX_CANDIDATES:
         progress(detail=f"{len(candidates)} candidates; classifying the "
-                        f"top {MAX_CANDIDATES} by screening order")
-        candidates = candidates[:MAX_CANDIDATES]
+                        f"top {MAX_CANDIDATES} across all session pairs")
+        candidates = _cap_candidates(candidates, MAX_CANDIDATES)
 
     progress("classify", f"Classifying {len(candidates)} candidate conflicts")
     classified = await _classify(candidates, transcripts, progress, sem, stats)
-    classified = _dedupe(classified)
 
     progress("score", "Scoring with the deterministic confidence engine")
     for f in classified:
-        s = score_pair(f["session_a"]["answer"], f["session_b"]["answer"], f["type"])
+        s = score_pair(
+            f["session_a"]["answer"], f["session_b"]["answer"], f["type"],
+            quote_a=f["quote_a"], quote_b=f["quote_b"],
+            claim_a=f["assertions"]["a"], claim_b=f["assertions"]["b"])
+        f["model_type"] = s["model_type"]
+        f["type"] = s["type"]
+        f["overridden"] = s["overridden"]
+        f["override_reason"] = s["override_reason"]
+        f["basis"] = s["basis"]
         f["score"] = s["score"]
         f["breakdown"] = s["breakdown"]
         f["signals"] = s["signals"]
+        f["signals"]["quote_grounded"] = s["quote_grounded"]
+        logger.info("FINDING %s", json.dumps({
+            "a": f["session_a"]["transcript"],
+            "a_seq": f["session_a"]["seq"],
+            "b": f["session_b"]["transcript"],
+            "b_seq": f["session_b"]["seq"],
+            "model_type": f["model_type"],
+            "final_type": f["type"],
+            "overridden": f["overridden"],
+            "override_reason": f["override_reason"],
+            "score": f["score"],
+            "basis": f["basis"],
+            "time_delta_minutes": f["signals"].get("time_delta_minutes"),
+            "quote_grounded": s["quote_grounded"],
+            "quote_a": f["quote_a"],
+            "quote_b": f["quote_b"],
+            "conflict_point": f["conflict_point"],
+        }, ensure_ascii=False, sort_keys=True))
+
+    classified = _dedupe(classified)
 
     findings = sorted(
         (f for f in classified if f["type"] != "false_positive"),
@@ -467,16 +794,28 @@ async def run_analysis(transcripts: list[Transcript],
         key=lambda f: -f["score"])
 
     llm_after = llm.call_stats()
+    elapsed = round(time.time() - t0, 1)
+    overrides = sum(1 for f in classified if f.get("overridden"))
+    summary = {
+        "llm_calls": stats["calls"],
+        "llm_seconds": round(llm_after["seconds"] - llm_before["seconds"], 1),
+        "llm_failures": stats["llm_failures"],
+        "assertions": len(assertions),
+        "candidates": len(candidates),
+        "candidates_found": candidates_found,
+        "statements": sum(len(t.answers) for t in transcripts),
+        "sessions": len(transcripts),
+        "findings": len(findings),
+        "dismissed": len(dismissed),
+        "overrides": overrides,
+        "elapsed_s": elapsed,
+        "strict": PIPELINE_STRICT,
+        "backend": llm.backend_name(),
+    }
+    logger.info("analysis done %s",
+                json.dumps(summary, ensure_ascii=False, sort_keys=True))
     return {
         "findings": findings,
         "dismissed": dismissed,
-        "stats": {
-            "llm_calls": stats["calls"],
-            "llm_seconds": round(llm_after["seconds"] - llm_before["seconds"], 1),
-            "assertions": len(assertions),
-            "candidates": len(candidates),
-            "statements": sum(len(t.answers) for t in transcripts),
-            "elapsed_s": round(time.time() - t0, 1),
-            "backend": llm.backend_name(),
-        },
+        "stats": summary,
     }

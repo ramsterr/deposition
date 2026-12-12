@@ -1,0 +1,890 @@
+{
+ "findings": [
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether anyone besides the HCA was in the room when she entered.",
+   "shared_fact": "whether anyone else was in the room when she entered",
+   "explanation": "Session 1 explicitly states 'Nobody else at that point.' Session 2 expressly acknowledges that account, saying 'I said the HCA was the only other person in the room,' then contradicts it: 'I now recall the student nurse came in behind me, and I would like that added.' The later answer is a direct correction supplying a person for a period the earlier answer said had no one else.",
+   "quote_a": "Nobody else at that point.",
+   "quote_b": "I now recall the student nurse came in behind me",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 5,
+    "speaker": "A",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "Was anyone else in the room?",
+    "answer": "The HCA was in there. Nobody else at that point."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 18,
+    "line_end": 19,
+    "question": "",
+    "answer": "Third, I said the HCA was the only other person in the room. I now recall the student nurse came in behind me, and I would like that added."
+   },
+   "assertions": {
+    "a": "Nobody else at that point",
+    "b": "The student nurse came in behind me"
+   },
+   "pair_reason": "A says nobody else was present, B says the student nurse came in behind her",
+   "assertion_ids": {
+    "a": "T0-5-2",
+    "b": "T2-5-2"
+   },
+   "basis": "quotes",
+   "score": 61,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"nobody\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "nobody"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-03_2024-09-18",
+     "date": "2024-09-18",
+     "seq": 5,
+     "line_start": 14,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-05_2025-04-03",
+     "date": "2025-04-03",
+     "seq": 5,
+     "line_start": 18,
+     "line_end": 19
+    }
+   ]
+  },
+  {
+   "type": "inferential",
+   "model_type": "inferential",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "How long the interval from the buzzer to the arrest team's arrival lasted.",
+   "shared_fact": "how long she was at the drug trolley before reaching the patient",
+   "explanation": "Session 1 gives a firm estimate: 'Three or four minutes. Not more than five.' Session 2 says 'I really cannot put a number on it. Maybe twenty minutes.' Each answer is intelligible on its own; only when they are read as accounts of the same interval does the later figure, roughly four to five times the earlier stated maximum, become incompatible. That is a material difference in response time, not mere rounding.",
+   "quote_a": "Three or four minutes. Not more than five.",
+   "quote_b": "Maybe twenty minutes",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 15,
+    "speaker": "A",
+    "line_start": 31,
+    "line_end": 31,
+    "question": "Approximately how long was it between the buzzer and the arrest team arriving?",
+    "answer": "Three or four minutes. Not more than five."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 5,
+    "speaker": "K. OWUSU",
+    "line_start": 9,
+    "line_end": 9,
+    "question": "Some time being how long?",
+    "answer": "I really cannot put a number on it. Maybe twenty minutes. I was not watching a clock."
+   },
+   "assertions": {
+    "a": "It was three or four minutes, not more than five",
+    "b": "Maybe twenty minutes"
+   },
+   "pair_reason": "three or four minutes, not more than five, versus maybe twenty minutes",
+   "assertion_ids": {
+    "a": "T0-15-1",
+    "b": "T1-5-2"
+   },
+   "basis": "quotes",
+   "score": 59,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    },
+    {
+     "key": "numeric",
+     "label": "Conflicting quantities",
+     "points": 12,
+     "evidence": "four minutes vs twenty minutes - materially different values."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": -6,
+     "evidence": "session 2: \"maybe\" - imprecise recall lowers certainty."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither text names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [
+      "four minutes"
+     ],
+     "entities": [
+      "Three"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [
+      "maybe"
+     ],
+     "absolutes": [],
+     "times": [],
+     "quantities": [
+      "twenty minutes"
+     ],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.12,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-03_2024-09-18",
+     "date": "2024-09-18",
+     "seq": 15,
+     "line_start": 31,
+     "line_end": 31
+    },
+    {
+     "transcript": "session-04_2025-01-07",
+     "date": "2025-01-07",
+     "seq": 5,
+     "line_start": 9,
+     "line_end": 9
+    }
+   ]
+  },
+  {
+   "type": "inferential",
+   "model_type": "inferential",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether a third person was present in the room during the relevant period.",
+   "shared_fact": "who else was present or came into the room",
+   "explanation": "Session 1 states 'Nobody else at that point,' and Session 2 says 'A third person came in behind me.' Each statement sounds coherent alone; the clash appears only when the later arrival is connected to the same period as the blanket denial. Session 2's doubt goes to identity ('I think it was the student'), not to whether someone came in.",
+   "quote_a": "Nobody else at that point.",
+   "quote_b": "A third person came in behind me",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 5,
+    "speaker": "A",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "Was anyone else in the room?",
+    "answer": "The HCA was in there. Nobody else at that point."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 13,
+    "speaker": "K. OWUSU",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "How many people were in the room when you got there?",
+    "answer": "Just the HCA and the patient. A third person came in behind me, I think it was the student, but I would not swear to that."
+   },
+   "assertions": {
+    "a": "Nobody else at that point",
+    "b": "A third person came in behind me"
+   },
+   "pair_reason": "says nobody else was present at that point, but a third person came in behind her",
+   "assertion_ids": {
+    "a": "T0-5-2",
+    "b": "T1-13-2"
+   },
+   "basis": "quotes",
+   "score": 53,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"nobody\") while the other side affirms."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither text names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "nobody"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-03_2024-09-18",
+     "date": "2024-09-18",
+     "seq": 5,
+     "line_start": 14,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-04_2025-01-07",
+     "date": "2025-01-07",
+     "seq": 13,
+     "line_start": 19,
+     "line_end": 20
+    }
+   ]
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether anyone other than the HCA and the patient was in the room with the witness.",
+   "shared_fact": "who was in the room besides the witness",
+   "explanation": "Session 1 says \"Just the HCA and the patient\" and then adds \"A third person came in behind me, I think it was the student.\" Session 2 states \"the HCA was the only other person in the room,\" while also saying \"I now recall the student nurse came in behind me, and I would like that added.\" The exclusivity claim that the HCA was the \"only other person\" is explicitly incompatible with the account of a third person present in the room, and the \"came in behind me\" detail does not cure the conflict because both accounts describe the same period.",
+   "quote_a": "A third person came in behind me",
+   "quote_b": "The HCA was the only other person in the room",
+   "session_a": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 13,
+    "speaker": "K. OWUSU",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "How many people were in the room when you got there?",
+    "answer": "Just the HCA and the patient. A third person came in behind me, I think it was the student, but I would not swear to that."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 18,
+    "line_end": 19,
+    "question": "",
+    "answer": "Third, I said the HCA was the only other person in the room. I now recall the student nurse came in behind me, and I would like that added."
+   },
+   "assertions": {
+    "a": "A third person came in behind me",
+    "b": "The HCA was the only other person in the room"
+   },
+   "pair_reason": "A has a third person entering the room, while B says the HCA was the only other person in it",
+   "assertion_ids": {
+    "a": "T1-13-2",
+    "b": "T2-5-1"
+   },
+   "basis": "quotes",
+   "score": 37,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "No negation found",
+     "points": -8,
+     "evidence": "A direct contradiction usually carries an explicit denial; none was found in either text."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.12,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-04_2025-01-07",
+     "date": "2025-01-07",
+     "seq": 13,
+     "line_start": 19,
+     "line_end": 20
+    },
+    {
+     "transcript": "session-05_2025-04-03",
+     "date": "2025-04-03",
+     "seq": 5,
+     "line_start": 18,
+     "line_end": 19
+    }
+   ]
+  }
+ ],
+ "dismissed": [
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether she heard the monitor alarm from bed 7.",
+   "shared_fact": "whether she heard the alarm or monitor",
+   "explanation": "Session 1 says she 'went in at about ten to three, when the buzzer went,' while Session 2 says 'I did not hear anything from the monitor.' Session 2 explains the source: 'the alarms were on central station only, so the sound came from the desk.' The buzzer she responded to and the monitor alarm are different things, so the later answer explains rather than contradicts the earlier one.",
+   "quote_a": "when the buzzer went",
+   "quote_b": "I did not hear anything from the monitor",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 3,
+    "speaker": "A",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "At what time did you first see the patient that night?",
+    "answer": "I went in at about ten to three, when the buzzer went."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 7,
+    "speaker": "K. OWUSU",
+    "line_start": 11,
+    "line_end": 12,
+    "question": "Did you hear the alarm from bed 7 before the HCA shouted?",
+    "answer": "I did not hear anything from the monitor. The alarms were on central station only, so the sound came from the desk, and the desk was not staffed at that moment."
+   },
+   "assertions": {
+    "a": "I went in at about ten to three, when the buzzer went",
+    "b": "I did not hear anything from the monitor"
+   },
+   "pair_reason": "says she went in when the buzzer went, but denies hearing anything from the monitor",
+   "assertion_ids": {
+    "a": "T0-3-1",
+    "b": "T1-7-1"
+   },
+   "basis": "quotes",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "not",
+      "did not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-03_2024-09-18",
+     "date": "2024-09-18",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 11
+    },
+    {
+     "transcript": "session-04_2025-01-07",
+     "date": "2025-01-07",
+     "seq": 7,
+     "line_start": 11,
+     "line_end": 12
+    }
+   ]
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness reached the patient before or after the arrest team's 02:50 arrival.",
+   "shared_fact": "whether the witness was in the room before the arrest team arrived",
+   "explanation": "In session 1 she says the call came \"After. I went in first, then the call was made.\" In session 2 she refines her time estimate, saying her statement \"should read 'just before ten to three', not 'ten to three'\" and \"I do not think I was in the room before 02:50.\" That is hedged, minute-level correction of a time reference, and \"I do not think\" is memory phrasing rather than a denial; the sequence of going in first and then calling is not withdrawn, so the difference is imprecision about minutes rather than a changed material account.",
+   "quote_a": "I went in first, then the call was made.",
+   "quote_b": "I do not think I was in the room before 02:50.",
+   "session_a": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 11,
+    "speaker": "K. OWUSU",
+    "line_start": 17,
+    "line_end": 17,
+    "question": "Was the arrest team called before or after you reached the patient?",
+    "answer": "After. I went in first, then the call was made. I made it myself from the wall phone."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 13,
+    "question": "",
+    "answer": "First, the time. I said \"ten to three\" and I have since looked at the arrest sheet, which puts the arrest team on scene at 02:50. I do not think I was in the room before 02:50. My statement should read \"just before ten to three\", not \"ten to three\". I appreciate that is a small difference of minutes rather than of hours."
+   },
+   "assertions": {
+    "a": "The arrest team was called after I reached the patient",
+    "b": "I do not think I was in the room before 02:50"
+   },
+   "pair_reason": "A places her in the room before the team was called and thus before its 02:50 arrival, while B denies being in the room before 02:50",
+   "assertion_ids": {
+    "a": "T1-11-1",
+    "b": "T2-3-3"
+   },
+   "basis": "quotes",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "not",
+      "do not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "02:50"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-04_2025-01-07",
+     "date": "2025-01-07",
+     "seq": 11,
+     "line_start": 17,
+     "line_end": 17
+    },
+    {
+     "transcript": "session-05_2025-04-03",
+     "date": "2025-04-03",
+     "seq": 3,
+     "line_start": 10,
+     "line_end": 13
+    }
+   ]
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "The precise minute she entered the room.",
+   "shared_fact": "the time she went into the room",
+   "explanation": "Session 1's 'about ten to three' is expressly approximate, and Session 2 refines it to 'just before ten to three,' calling it 'a small difference of minutes rather than of hours.' This is correction of imprecise time language about the same event, not a contradiction.",
+   "quote_a": "about ten to three",
+   "quote_b": "just before ten to three",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 3,
+    "speaker": "A",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "At what time did you first see the patient that night?",
+    "answer": "I went in at about ten to three, when the buzzer went."
+   },
+   "session_b": {
+    "transcript": "session-05_2025-04-03",
+    "date": "2025-04-03",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 13,
+    "question": "",
+    "answer": "First, the time. I said \"ten to three\" and I have since looked at the arrest sheet, which puts the arrest team on scene at 02:50. I do not think I was in the room before 02:50. My statement should read \"just before ten to three\", not \"ten to three\". I appreciate that is a small difference of minutes rather than of hours."
+   },
+   "assertions": {
+    "a": "I went in at about ten to three, when the buzzer went",
+    "b": "My statement should read \"just before ten to three\", not \"ten to three\""
+   },
+   "pair_reason": "A puts the entry at about ten to three, B corrects it to just before ten to three, not ten to three",
+   "assertion_ids": {
+    "a": "T0-3-1",
+    "b": "T2-3-4"
+   },
+   "basis": "quotes",
+   "score": 46,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "numeric",
+     "label": "Times nearly agree",
+     "points": -14,
+     "evidence": "ten to three vs ten to three - only 0 minutes apart, inside the tolerance of ordinary recollection."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": 12,
+     "evidence": "session 1: \"about three\" - imprecision, not deception: consistent with dismissal."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 67% - the texts argue the same facts."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [
+      "about three"
+     ],
+     "absolutes": [],
+     "times": [
+      "ten to three"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "ten to three"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": 0,
+    "content_overlap": 0.67,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-03_2024-09-18",
+     "date": "2024-09-18",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 11
+    },
+    {
+     "transcript": "session-05_2025-04-03",
+     "date": "2025-04-03",
+     "seq": 3,
+     "line_start": 10,
+     "line_end": 13
+    }
+   ]
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Where the drug round and trolley were in relation to the patient.",
+   "shared_fact": "where the drug trolley and drug round were relative to her",
+   "explanation": "Session 1 confirms only that she 'did' have the drug trolley with her during the round. Session 2 says she gave the patient nothing because 'The drug round was the other side of the ward.' Keeping the trolley with her while working the round elsewhere is consistent; the later phrase describes the round's distance from the patient, not a denial that the trolley was with her.",
+   "quote_a": "I did, yes.",
+   "quote_b": "The drug round was the other side of the ward.",
+   "session_a": {
+    "transcript": "session-03_2024-09-18",
+    "date": "2024-09-18",
+    "seq": 9,
+    "speaker": "A",
+    "line_start": 21,
+    "line_end": 21,
+    "question": "You say you were doing the drug round. Did you have the drug trolley with you?",
+    "answer": "I did, yes."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-01-07",
+    "date": "2025-01-07",
+    "seq": 15,
+    "speaker": "K. OWUSU",
+    "line_start": 22,
+    "line_end": 22,
+    "question": "Did you administer anything to the patient that night, before the arrest?",
+    "answer": "No. Nothing at all. The drug round was the other side of the ward."
+   },
+   "assertions": {
+    "a": "I had the drug trolley with me",
+    "b": "The drug round was the other side of the ward"
+   },
+   "pair_reason": "says the drug trolley was with her, but says the drug round was the other side of the ward",
+   "assertion_ids": {
+    "a": "T0-9-1",
+    "b": "T1-15-2"
+   },
+   "basis": "quotes",
+   "score": 42,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-03_2024-09-18",
+     "date": "2024-09-18",
+     "seq": 9,
+     "line_start": 21,
+     "line_end": 21
+    },
+    {
+     "transcript": "session-04_2025-01-07",
+     "date": "2025-01-07",
+     "seq": 15,
+     "line_start": 22,
+     "line_end": 22
+    }
+   ]
+  }
+ ],
+ "stats": {
+  "llm_calls": 8,
+  "llm_seconds": 137.5,
+  "llm_failures": 0,
+  "assertions": 43,
+  "candidates": 8,
+  "candidates_found": 8,
+  "statements": 27,
+  "sessions": 3,
+  "findings": 4,
+  "dismissed": 4,
+  "overrides": 0,
+  "elapsed_s": 64.0,
+  "strict": true,
+  "backend": "Claude Code CLI \u00b7 CLI default"
+ },
+ "elapsed_s": 64.0,
+ "case": "diag-harbour"
+}

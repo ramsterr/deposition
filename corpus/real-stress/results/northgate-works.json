@@ -1,0 +1,1285 @@
+{
+ "findings": [
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether a signed written site instruction existed for the extra bays or the instruction was only verbal with nothing in writing.",
+   "shared_fact": "whether the extra-bay instruction was recorded in writing",
+   "explanation": "Session 1 explicitly affirms \"I signed the site instruction sheet,\" asserting a written instruction sheet bearing his signature. In the Session 3 messages the witness answers \"do we have that in writing\" with \"no. verbal,\" and says the extras are in the valuation \"whether it is written or not,\" while the QS's \"then it is not instructed\" passes uncorrected. The claim of a signed written instruction cannot stand with the assertion that the instruction was verbal and nothing was written.",
+   "quote_a": "I signed the site instruction sheet",
+   "quote_b": "no. verbal",
+   "session_a": {
+    "transcript": "session-01_2024-06-14",
+    "date": "2024-06-14",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 11,
+    "line_end": 12,
+    "question": "",
+    "answer": "WED 12 \u2014 variation instructed for the retaining wall. Three additional bays agreed on site. I signed the site instruction sheet. The CA did not sign it."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-08-21",
+    "date": "2024-08-21",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 14,
+    "question": "",
+    "answer": "[07:02] Petrov (SM): morning all. wall bays are 3 extra as agreed on site on the 12th [07:04] Petrov (SM): CA is fine with it, he said so on the phone [07:31] J. Doyle (QS): do we have that in writing [07:33] Petrov (SM): no. verbal [07:34] J. Doyle (QS): then it is not instructed [08:10] Petrov (SM): six bays were on the drawing. we built nine. the three extra are in the valuation whether it is written or not. [08:12] J. Doyle (QS): I will put it to the CA [12:45] Petrov (SM): fyi BO was here on the 13th and stopped us on the rebar. pour held. [12:47] J. Doyle (QS): did we notify the client in writing [12:49] Petrov (SM): no"
+   },
+   "assertions": {
+    "a": "I signed the site instruction sheet",
+    "b": "We have nothing in writing on it; it was verbal"
+   },
+   "pair_reason": "A says he signed a written site instruction sheet for the extra bays; B says the instruction was verbal with nothing in writing",
+   "assertion_ids": {
+    "a": "T0-3-3",
+    "b": "T2-1-3"
+   },
+   "basis": "quotes",
+   "score": 61,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"no\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "no"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-06-14",
+     "date": "2024-06-14",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 12
+    },
+    {
+     "transcript": "session-03_2024-08-21",
+     "date": "2024-08-21",
+     "seq": 1,
+     "line_start": 4,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-04_2025-02-27",
+     "date": "2025-02-27",
+     "seq": 4,
+     "line_start": 6,
+     "line_end": 6
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether any written record of the instruction for the three extra bays existed.",
+   "shared_fact": "whether the three extra bays were instructed in writing",
+   "explanation": "Session 1 relies on 'The site instruction sheet carries my signature only,' asserting that a signed written sheet exists, while Session 2 answers 'no. verbal' to 'do we have that in writing' and also confirms there was no written notice. A signed written site instruction sheet cannot be reconciled with the flat assertion that the matter was verbal and nothing was in writing. The conflict goes directly to whether any written record of the instruction existed.",
+   "quote_a": "The site instruction sheet carries my signature only",
+   "quote_b": "no. verbal",
+   "session_a": {
+    "transcript": "session-02_2024-10-09",
+    "date": "2024-10-09",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 12,
+    "question": "",
+    "answer": "On 12 June I instructed three additional bays. They were built and they are in the valuation. The site instruction sheet carries my signature only. I accept that. The CA told me on the phone that he was content for me to proceed, and I have said so from the start."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-08-21",
+    "date": "2024-08-21",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 14,
+    "question": "",
+    "answer": "[07:02] Petrov (SM): morning all. wall bays are 3 extra as agreed on site on the 12th [07:04] Petrov (SM): CA is fine with it, he said so on the phone [07:31] J. Doyle (QS): do we have that in writing [07:33] Petrov (SM): no. verbal [07:34] J. Doyle (QS): then it is not instructed [08:10] Petrov (SM): six bays were on the drawing. we built nine. the three extra are in the valuation whether it is written or not. [08:12] J. Doyle (QS): I will put it to the CA [12:45] Petrov (SM): fyi BO was here on the 13th and stopped us on the rebar. pour held. [12:47] J. Doyle (QS): did we notify the client in writing [12:49] Petrov (SM): no"
+   },
+   "assertions": {
+    "a": "The site instruction sheet carries my signature only",
+    "b": "We have nothing in writing on it; it was verbal"
+   },
+   "pair_reason": "A relies on a signed site instruction sheet; B says there is nothing in writing and it was verbal",
+   "assertion_ids": {
+    "a": "T1-3-4",
+    "b": "T2-1-3"
+   },
+   "basis": "quotes",
+   "score": 61,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"no\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "no"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-02_2024-10-09",
+     "date": "2024-10-09",
+     "seq": 3,
+     "line_start": 10,
+     "line_end": 12
+    },
+    {
+     "transcript": "session-03_2024-08-21",
+     "date": "2024-08-21",
+     "seq": 1,
+     "line_start": 4,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-04_2025-02-27",
+     "date": "2025-02-27",
+     "seq": 4,
+     "line_start": 6,
+     "line_end": 6
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness or the building control officer stopped the pour over the rebar on 13 June.",
+   "shared_fact": "who stopped the pour over the rebar",
+   "explanation": "Session 1 states 'I stopped the pour and told the subcontractor to wait,' while Session 2 states 'BO was here on the 13th and stopped us on the rebar. pour held.' Both describe the same stoppage of the pour over rebar spacing but assign it to different actors \u2014 the witness himself versus the building control officer. That is an agency conflict visible on the face of the two accounts.",
+   "quote_a": "I stopped the pour and told the subcontractor to wait",
+   "quote_b": "BO was here on the 13th and stopped us on the rebar. pour held",
+   "session_a": {
+    "transcript": "session-01_2024-06-14",
+    "date": "2024-06-14",
+    "seq": 4,
+    "speaker": "Witness",
+    "line_start": 14,
+    "line_end": 15,
+    "question": "",
+    "answer": "THU 13 \u2014 inspection by the building control officer. He raised the rebar spacing. I stopped the pour and told the subcontractor to wait. No written notice to the client."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-08-21",
+    "date": "2024-08-21",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 14,
+    "question": "",
+    "answer": "[07:02] Petrov (SM): morning all. wall bays are 3 extra as agreed on site on the 12th [07:04] Petrov (SM): CA is fine with it, he said so on the phone [07:31] J. Doyle (QS): do we have that in writing [07:33] Petrov (SM): no. verbal [07:34] J. Doyle (QS): then it is not instructed [08:10] Petrov (SM): six bays were on the drawing. we built nine. the three extra are in the valuation whether it is written or not. [08:12] J. Doyle (QS): I will put it to the CA [12:45] Petrov (SM): fyi BO was here on the 13th and stopped us on the rebar. pour held. [12:47] J. Doyle (QS): did we notify the client in writing [12:49] Petrov (SM): no"
+   },
+   "assertions": {
+    "a": "I stopped the pour",
+    "b": "BO stopped us on the rebar"
+   },
+   "pair_reason": "A says the witness personally stopped the pour; B says the building officer stopped them",
+   "assertion_ids": {
+    "a": "T0-4-3",
+    "b": "T2-1-8"
+   },
+   "basis": "quotes",
+   "score": 37,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "No negation found",
+     "points": -8,
+     "evidence": "A direct contradiction usually carries an explicit denial; none was found in either text."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.22,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-06-14",
+     "date": "2024-06-14",
+     "seq": 4,
+     "line_start": 14,
+     "line_end": 15
+    },
+    {
+     "transcript": "session-03_2024-08-21",
+     "date": "2024-08-21",
+     "seq": 1,
+     "line_start": 4,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-02_2024-10-09",
+     "date": "2024-10-09",
+     "seq": 5,
+     "line_start": 17,
+     "line_end": 18
+    },
+    {
+     "transcript": "session-04_2025-02-27",
+     "date": "2025-02-27",
+     "seq": 11,
+     "line_start": 16,
+     "line_end": 16
+    }
+   ],
+   "merged_count": 4
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the building officer stopped the rebar works or merely raised the issue",
+   "shared_fact": "the building officer's action on the rebar works",
+   "explanation": "Session 1 states \"BO was here on the 13th and stopped us on the rebar. pour held.\", attributing the stoppage to the building officer. Session 2 recasts the officer's role as \"He raised it and I stopped it.\", leaving the witness as the one who halted the work. The account of who stopped the rebar materially changes, and the phrase \"Both, if you like\" does not identify the officer as the actor who stopped it.",
+   "quote_a": "BO was here on the 13th and stopped us on the rebar",
+   "quote_b": "He raised it and I stopped it.",
+   "session_a": {
+    "transcript": "session-03_2024-08-21",
+    "date": "2024-08-21",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 14,
+    "question": "",
+    "answer": "[07:02] Petrov (SM): morning all. wall bays are 3 extra as agreed on site on the 12th [07:04] Petrov (SM): CA is fine with it, he said so on the phone [07:31] J. Doyle (QS): do we have that in writing [07:33] Petrov (SM): no. verbal [07:34] J. Doyle (QS): then it is not instructed [08:10] Petrov (SM): six bays were on the drawing. we built nine. the three extra are in the valuation whether it is written or not. [08:12] J. Doyle (QS): I will put it to the CA [12:45] Petrov (SM): fyi BO was here on the 13th and stopped us on the rebar. pour held. [12:47] J. Doyle (QS): did we notify the client in writing [12:49] Petrov (SM): no"
+   },
+   "session_b": {
+    "transcript": "session-04_2025-02-27",
+    "date": "2025-02-27",
+    "seq": 11,
+    "speaker": "A",
+    "line_start": 16,
+    "line_end": 16,
+    "question": "You say the pour was stopped on the thirteenth. Did you stop it or did the BO stop it?",
+    "answer": "He raised it and I stopped it. Both, if you like, but it was stopped on the day."
+   },
+   "assertions": {
+    "a": "BO stopped us on the rebar",
+    "b": "The BO raised it"
+   },
+   "pair_reason": "A says the BO stopped the works; B says the BO only raised the issue",
+   "assertion_ids": {
+    "a": "T2-1-8",
+    "b": "T3-11-1"
+   },
+   "basis": "quotes",
+   "score": 37,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "No negation found",
+     "points": -8,
+     "evidence": "A direct contradiction usually carries an explicit denial; none was found in either text."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.2,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-03_2024-08-21",
+     "date": "2024-08-21",
+     "seq": 1,
+     "line_start": 4,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-04_2025-02-27",
+     "date": "2025-02-27",
+     "seq": 11,
+     "line_start": 16,
+     "line_end": 16
+    }
+   ]
+  }
+ ],
+ "dismissed": [
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the project had nine bays in total or six bays on the drawing.",
+   "shared_fact": "number of bays (nine total vs six on the drawing)",
+   "explanation": "Session 1 says 'Nine bays total, not six,' while Session 2 says 'Six on the drawing, three by instruction' and elsewhere 'six bays were on the drawing. we built nine.' The accounts use the same figures: six drawn bays plus three instructed bays equals nine built bays. 'Not six' refers to the total, not to the number shown on the drawing.",
+   "quote_a": "Nine bays total, not six",
+   "quote_b": "Six on the drawing, three by instruction",
+   "session_a": {
+    "transcript": "session-01_2024-06-14",
+    "date": "2024-06-14",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 17,
+    "line_end": 18,
+    "question": "",
+    "answer": "FRI 14 \u2014 full day on the retaining wall. Sent the valuation to head office. Nine bays total, not six. Waiting on the CA to countersign."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-02-27",
+    "date": "2025-02-27",
+    "seq": 13,
+    "speaker": "A",
+    "line_start": 19,
+    "line_end": 19,
+    "question": "And your valuation claims nine bays in total?",
+    "answer": "It claims nine bays. Six on the drawing, three by instruction."
+   },
+   "assertions": {
+    "a": "There are nine bays total, not six",
+    "b": "Six bays are on the drawing"
+   },
+   "pair_reason": "A insists there are nine bays total, 'not six'; B says only six bays are on the drawing",
+   "assertion_ids": {
+    "a": "T0-5-3",
+    "b": "T3-13-2"
+   },
+   "basis": "quotes",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Nine"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Six"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.12,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-06-14",
+     "date": "2024-06-14",
+     "seq": 5,
+     "line_start": 17,
+     "line_end": 18
+    },
+    {
+     "transcript": "session-04_2025-02-27",
+     "date": "2025-02-27",
+     "seq": 13,
+     "line_start": 19,
+     "line_end": 19
+    }
+   ]
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether a written document recording the extra-bay agreement exists, given the valuation awaiting countersignature and the assertion that the arrangement was verbal.",
+   "shared_fact": "whether any written document records the extra-bay agreement",
+   "explanation": "Session 1 says 'Waiting on the CA to countersign,' referring to the valuation sent to head office, while Session 2 says 'no. verbal' when asked whether the extra-bay agreement was in writing. The countersignature concerns the valuation claim, not the CA's instruction, so the instruction can have been verbal while the valuation awaits signature. The statements concern different documents and can both be true.",
+   "quote_a": "Waiting on the CA to countersign",
+   "quote_b": "no. verbal",
+   "session_a": {
+    "transcript": "session-01_2024-06-14",
+    "date": "2024-06-14",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 17,
+    "line_end": 18,
+    "question": "",
+    "answer": "FRI 14 \u2014 full day on the retaining wall. Sent the valuation to head office. Nine bays total, not six. Waiting on the CA to countersign."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-08-21",
+    "date": "2024-08-21",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 14,
+    "question": "",
+    "answer": "[07:02] Petrov (SM): morning all. wall bays are 3 extra as agreed on site on the 12th [07:04] Petrov (SM): CA is fine with it, he said so on the phone [07:31] J. Doyle (QS): do we have that in writing [07:33] Petrov (SM): no. verbal [07:34] J. Doyle (QS): then it is not instructed [08:10] Petrov (SM): six bays were on the drawing. we built nine. the three extra are in the valuation whether it is written or not. [08:12] J. Doyle (QS): I will put it to the CA [12:45] Petrov (SM): fyi BO was here on the 13th and stopped us on the rebar. pour held. [12:47] J. Doyle (QS): did we notify the client in writing [12:49] Petrov (SM): no"
+   },
+   "assertions": {
+    "a": "I am waiting on the CA to countersign",
+    "b": "We have nothing in writing on it; it was verbal"
+   },
+   "pair_reason": "A says a document exists awaiting the CA's countersignature; B says there is nothing in writing on the extra bays",
+   "assertion_ids": {
+    "a": "T0-5-4",
+    "b": "T2-1-3"
+   },
+   "basis": "quotes",
+   "score": 58,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"no\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Waiting"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "no"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-06-14",
+     "date": "2024-06-14",
+     "seq": 5,
+     "line_start": 17,
+     "line_end": 18
+    },
+    {
+     "transcript": "session-03_2024-08-21",
+     "date": "2024-08-21",
+     "seq": 1,
+     "line_start": 4,
+     "line_end": 14
+    }
+   ]
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the extra bays were agreed on site or instructed by the witness.",
+   "shared_fact": "whether the three extra bays were mutually agreed or instructed by the witness",
+   "explanation": "\"Three additional bays agreed on site\" and \"I instructed them on site, yes\" describe the same sequence from different angles \u2014 an agreement followed by the witness's instruction \u2014 and neither statement excludes the other. The witness nowhere says the bays were not agreed, nor that he acted without agreement.",
+   "quote_a": "Three additional bays agreed on site",
+   "quote_b": "I instructed them on site, yes. Three extra bays.",
+   "session_a": {
+    "transcript": "session-01_2024-06-14",
+    "date": "2024-06-14",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 11,
+    "line_end": 12,
+    "question": "",
+    "answer": "WED 12 \u2014 variation instructed for the retaining wall. Three additional bays agreed on site. I signed the site instruction sheet. The CA did not sign it."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-02-27",
+    "date": "2025-02-27",
+    "seq": 1,
+    "speaker": "A",
+    "line_start": 2,
+    "line_end": 2,
+    "question": "Mr Petrov, you instructed three additional bays on 12 June, correct?",
+    "answer": "I instructed them on site, yes. Three extra bays."
+   },
+   "assertions": {
+    "a": "Three additional bays were agreed on site",
+    "b": "I instructed three extra bays"
+   },
+   "pair_reason": "A says the three bays 'were agreed on site'; B says 'I instructed' them, shifting the act from agreement to his own instruction",
+   "assertion_ids": {
+    "a": "T0-3-2",
+    "b": "T3-1-1"
+   },
+   "basis": "quotes",
+   "score": 56,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "entities",
+     "label": "Same named subject",
+     "points": 8,
+     "evidence": "Both texts concern Three."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 43% - the texts argue the same facts."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Three"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Three"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.43,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-06-14",
+     "date": "2024-06-14",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 12
+    },
+    {
+     "transcript": "session-04_2025-02-27",
+     "date": "2025-02-27",
+     "seq": 1,
+     "line_start": 2,
+     "line_end": 2
+    },
+    {
+     "transcript": "session-03_2024-08-21",
+     "date": "2024-08-21",
+     "seq": 1,
+     "line_start": 4,
+     "line_end": 14
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the extra bays were mutually agreed on site or instructed by the witness.",
+   "shared_fact": "how the three additional bays were authorised",
+   "explanation": "Session 1 says \"Three additional bays agreed on site\"; Session 2 says \"On 12 June I instructed three additional bays.\" An agreement reached on site and the witness then giving the instruction are compatible, and Session 2 itself adds \"The CA told me on the phone that he was content for me to proceed.\" Neither answer contains words denying that the bays were agreed.",
+   "quote_a": "Three additional bays agreed on site",
+   "quote_b": "On 12 June I instructed three additional bays",
+   "session_a": {
+    "transcript": "session-01_2024-06-14",
+    "date": "2024-06-14",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 11,
+    "line_end": 12,
+    "question": "",
+    "answer": "WED 12 \u2014 variation instructed for the retaining wall. Three additional bays agreed on site. I signed the site instruction sheet. The CA did not sign it."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-10-09",
+    "date": "2024-10-09",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 12,
+    "question": "",
+    "answer": "On 12 June I instructed three additional bays. They were built and they are in the valuation. The site instruction sheet carries my signature only. I accept that. The CA told me on the phone that he was content for me to proceed, and I have said so from the start."
+   },
+   "assertions": {
+    "a": "Three additional bays were agreed on site",
+    "b": "On 12 June I instructed three additional bays"
+   },
+   "pair_reason": "A says the three additional bays were agreed on site, while B says he unilaterally instructed them",
+   "assertion_ids": {
+    "a": "T0-3-2",
+    "b": "T1-3-1"
+   },
+   "basis": "quotes",
+   "score": 48,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 43% - the texts argue the same facts."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [
+      "Three"
+     ],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.43,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-06-14",
+     "date": "2024-06-14",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 12
+    },
+    {
+     "transcript": "session-02_2024-10-09",
+     "date": "2024-10-09",
+     "seq": 3,
+     "line_start": 10,
+     "line_end": 12
+    }
+   ]
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness or the CA instructed the retaining-wall variation, though Session 1 names no instructing actor.",
+   "shared_fact": "who instructed the retaining-wall variation and the three additional bays",
+   "explanation": "Session 1 states only that a \"variation\" was \"instructed for the retaining wall\" and that \"Three additional bays\" were \"agreed on site\"; the passive \"was instructed\" identifies no actor. Session 2's \"On 12 June I instructed three additional bays\" is fully consistent with that account \u2014 it supplies the actor the earlier answer left unnamed. Nothing in Session 1 says the CA gave the instruction, so there is no denial to contradict.",
+   "quote_a": "variation instructed for the retaining wall",
+   "quote_b": "On 12 June I instructed three additional bays",
+   "session_a": {
+    "transcript": "session-01_2024-06-14",
+    "date": "2024-06-14",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 11,
+    "line_end": 12,
+    "question": "",
+    "answer": "WED 12 \u2014 variation instructed for the retaining wall. Three additional bays agreed on site. I signed the site instruction sheet. The CA did not sign it."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-10-09",
+    "date": "2024-10-09",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 12,
+    "question": "",
+    "answer": "On 12 June I instructed three additional bays. They were built and they are in the valuation. The site instruction sheet carries my signature only. I accept that. The CA told me on the phone that he was content for me to proceed, and I have said so from the start."
+   },
+   "assertions": {
+    "a": "A variation was instructed for the retaining wall",
+    "b": "On 12 June I instructed three additional bays"
+   },
+   "pair_reason": "A frames the variation as instructed (by the CA), while B claims he instructed the additional bays himself",
+   "assertion_ids": {
+    "a": "T0-3-1",
+    "b": "T1-3-1"
+   },
+   "basis": "quotes",
+   "score": 42,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.12,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-06-14",
+     "date": "2024-06-14",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 12
+    },
+    {
+     "transcript": "session-02_2024-10-09",
+     "date": "2024-10-09",
+     "seq": 3,
+     "line_start": 10,
+     "line_end": 12
+    },
+    {
+     "transcript": "session-04_2025-02-27",
+     "date": "2025-02-27",
+     "seq": 1,
+     "line_start": 2,
+     "line_end": 2
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness telling the subcontractor to wait conflicts with the building officer having stopped the work.",
+   "shared_fact": "who ordered the work stoppage at the rebar inspection",
+   "explanation": "Session 1 says 'I told the subcontractor to wait'; Session 2 says 'BO was here on the 13th and stopped us on the rebar.' The two are compatible: the building officer can halt the work, and the witness can then tell his own subcontractor to wait. The phrase describes a downstream instruction to a subcontractor, not a competing account of who ordered the stoppage.",
+   "quote_a": "I told the subcontractor to wait",
+   "quote_b": "BO was here on the 13th and stopped us on the rebar",
+   "session_a": {
+    "transcript": "session-01_2024-06-14",
+    "date": "2024-06-14",
+    "seq": 4,
+    "speaker": "Witness",
+    "line_start": 14,
+    "line_end": 15,
+    "question": "",
+    "answer": "THU 13 \u2014 inspection by the building control officer. He raised the rebar spacing. I stopped the pour and told the subcontractor to wait. No written notice to the client."
+   },
+   "session_b": {
+    "transcript": "session-03_2024-08-21",
+    "date": "2024-08-21",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 14,
+    "question": "",
+    "answer": "[07:02] Petrov (SM): morning all. wall bays are 3 extra as agreed on site on the 12th [07:04] Petrov (SM): CA is fine with it, he said so on the phone [07:31] J. Doyle (QS): do we have that in writing [07:33] Petrov (SM): no. verbal [07:34] J. Doyle (QS): then it is not instructed [08:10] Petrov (SM): six bays were on the drawing. we built nine. the three extra are in the valuation whether it is written or not. [08:12] J. Doyle (QS): I will put it to the CA [12:45] Petrov (SM): fyi BO was here on the 13th and stopped us on the rebar. pour held. [12:47] J. Doyle (QS): did we notify the client in writing [12:49] Petrov (SM): no"
+   },
+   "assertions": {
+    "a": "I told the subcontractor to wait",
+    "b": "BO stopped us on the rebar"
+   },
+   "pair_reason": "A says the witness told the subcontractor to wait; B attributes the stoppage to the building officer",
+   "assertion_ids": {
+    "a": "T0-4-4",
+    "b": "T2-1-8"
+   },
+   "basis": "mixed",
+   "score": 42,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "mixed",
+    "quote_grounded": {
+     "a": false,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-06-14",
+     "date": "2024-06-14",
+     "seq": 4,
+     "line_start": 14,
+     "line_end": 15
+    },
+    {
+     "transcript": "session-03_2024-08-21",
+     "date": "2024-08-21",
+     "seq": 1,
+     "line_start": 4,
+     "line_end": 14
+    }
+   ]
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the CA's approval to proceed was given by telephone or on site",
+   "shared_fact": "where the agreement to proceed was reached",
+   "explanation": "Session 1 says \"The CA told me on the phone that he was content for me to proceed\", while session 2 answers only \"That is right. With the CA.\" to a question about whether \"agreed\" meant the CA rather than the client. The second answer confirms the party, not the forum, and says nothing about a telephone versus an on-site agreement. The two statements are consistent: both attribute the approval to the CA, and the later answer does not deny the phone call.",
+   "quote_a": "The CA told me on the phone that he was content for me to proceed",
+   "quote_b": "That is right. With the CA.",
+   "session_a": {
+    "transcript": "session-02_2024-10-09",
+    "date": "2024-10-09",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 12,
+    "question": "",
+    "answer": "On 12 June I instructed three additional bays. They were built and they are in the valuation. The site instruction sheet carries my signature only. I accept that. The CA told me on the phone that he was content for me to proceed, and I have said so from the start."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-02-27",
+    "date": "2025-02-27",
+    "seq": 17,
+    "speaker": "A",
+    "line_start": 25,
+    "line_end": 25,
+    "question": "When you say \"agreed on site\", you mean agreed with the CA, not with the client?",
+    "answer": "That is right. With the CA."
+   },
+   "assertions": {
+    "a": "The CA told me on the phone that he was content for me to proceed",
+    "b": "By agreed on site I meant agreed with the CA, not the client"
+   },
+   "pair_reason": "A says the CA's agreement to proceed came by telephone, while B says it was agreed on site",
+   "assertion_ids": {
+    "a": "T1-3-5",
+    "b": "T3-17-1"
+   },
+   "basis": "quotes",
+   "score": 42,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.17,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-02_2024-10-09",
+     "date": "2024-10-09",
+     "seq": 3,
+     "line_start": 10,
+     "line_end": 12
+    },
+    {
+     "transcript": "session-04_2025-02-27",
+     "date": "2025-02-27",
+     "seq": 17,
+     "line_start": 25,
+     "line_end": 25
+    }
+   ]
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "The date and forum of the CA's go-ahead",
+   "shared_fact": "the timing and forum of the CA's instruction to proceed",
+   "explanation": "The first statement concerns three extra wall bays \"as agreed on site on the 12th\", while the second concerns a different instruction: \"The CA, by telephone, on the eleventh.\" to proceed at 150 millimetres for the slab. The subject matter and dates differ, and session 1 itself records both a site agreement and a phone call (\"CA is fine with it, he said so on the phone\"). These are separate instructions that merely sound similar, not contradictory accounts of one event.",
+   "quote_a": "wall bays are 3 extra as agreed on site on the 12th",
+   "quote_b": "The CA, by telephone, on the eleventh.",
+   "session_a": {
+    "transcript": "session-03_2024-08-21",
+    "date": "2024-08-21",
+    "seq": 1,
+    "speaker": "Witness",
+    "line_start": 4,
+    "line_end": 14,
+    "question": "",
+    "answer": "[07:02] Petrov (SM): morning all. wall bays are 3 extra as agreed on site on the 12th [07:04] Petrov (SM): CA is fine with it, he said so on the phone [07:31] J. Doyle (QS): do we have that in writing [07:33] Petrov (SM): no. verbal [07:34] J. Doyle (QS): then it is not instructed [08:10] Petrov (SM): six bays were on the drawing. we built nine. the three extra are in the valuation whether it is written or not. [08:12] J. Doyle (QS): I will put it to the CA [12:45] Petrov (SM): fyi BO was here on the 13th and stopped us on the rebar. pour held. [12:47] J. Doyle (QS): did we notify the client in writing [12:49] Petrov (SM): no"
+   },
+   "session_b": {
+    "transcript": "session-04_2025-02-27",
+    "date": "2025-02-27",
+    "seq": 6,
+    "speaker": "A",
+    "line_start": 9,
+    "line_end": 9,
+    "question": "Who told you to proceed at 150 millimetres for the slab?",
+    "answer": "The CA, by telephone, on the eleventh."
+   },
+   "assertions": {
+    "a": "The wall bays are 3 extra, as agreed on site on the 12th",
+    "b": "The CA told me by telephone on the eleventh to proceed at 150 millimetres"
+   },
+   "pair_reason": "A says agreed on site on the 12th; B says the CA instructed by phone on the 11th",
+   "assertion_ids": {
+    "a": "T2-1-1",
+    "b": "T3-6-1"
+   },
+   "basis": "quotes",
+   "score": 42,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-03_2024-08-21",
+     "date": "2024-08-21",
+     "seq": 1,
+     "line_start": 4,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-04_2025-02-27",
+     "date": "2025-02-27",
+     "seq": 6,
+     "line_start": 9,
+     "line_end": 9
+    }
+   ]
+  }
+ ],
+ "stats": {
+  "llm_calls": 14,
+  "llm_seconds": 241.3,
+  "llm_failures": 0,
+  "assertions": 67,
+  "candidates": 19,
+  "candidates_found": 19,
+  "statements": 26,
+  "sessions": 4,
+  "findings": 4,
+  "dismissed": 8,
+  "overrides": 0,
+  "elapsed_s": 92.0,
+  "strict": true,
+  "backend": "Claude Code CLI \u00b7 CLI default"
+ },
+ "elapsed_s": 92.0,
+ "case": "northgate-works"
+}

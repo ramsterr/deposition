@@ -5,7 +5,7 @@ latency and recall. Run once: python3 tests/make_stress.py
 """
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "stress"
+OUT = Path(__file__).resolve().parent.parent / "corpus" / "stress"
 OUT.mkdir(exist_ok=True)
 
 HEADER_1 = """SUPERIOR COURT OF THE STATE OF HARBOURSIDE

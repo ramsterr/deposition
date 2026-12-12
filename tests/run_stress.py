@@ -2,7 +2,7 @@
 
 Usage:  .venv/bin/python tests/run_stress.py [--label NAME]
 
-Parses stress/harbour-general-session-{1,2}.txt, runs the full pipeline,
+Parses corpus/stress/harbour-general-session-{1,2}.txt, runs the full pipeline,
 prints per-stage timing, LLM call stats, and a recall check over the ten
 planted cross-session conflicts (8 real, 2 imprecision).
 """
@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from server.parser import parse_transcript          # noqa: E402
 from server.pipeline import run_analysis            # noqa: E402
 
-STRESS = Path(__file__).resolve().parent.parent / "stress"
+STRESS = Path(__file__).resolve().parent.parent / "corpus" / "stress"
 
 # planted conflict number -> (unique substring of session-1 planted answer,
 #                            unique substring of session-2 planted answer)

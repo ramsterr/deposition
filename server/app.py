@@ -14,15 +14,16 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import llm, settings, storage
+from . import llm, logging_setup, settings, storage
 from .parser import parse_transcript
 from .pipeline import run_analysis
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT / "web"
-SAMPLES_DIR = ROOT / "samples"
+SAMPLES_DIR = ROOT / "corpus" / "samples"
 DATA_DIR = ROOT / "data"
 DATA_DIR.mkdir(exist_ok=True)
+logging_setup.setup(DATA_DIR)
 storage.init(str(DATA_DIR / "sworn.db"))
 
 app = FastAPI(title="Sworn - Deposition Contradiction Analyzer")

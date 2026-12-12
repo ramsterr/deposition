@@ -1,0 +1,457 @@
+{
+ "findings": [
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness had consumed any alcohol.",
+   "shared_fact": "whether the witness had consumed alcohol",
+   "explanation": "Session 1 is an explicit denial: \"I had not been drinking.\" Session 2 is an explicit admission: \"I only had one at lunch.\" One statement affirms consumption while the other denies it, on the same fact. A lawyer would use the admission to impeach the blanket denial.",
+   "quote_a": "I had not been drinking",
+   "quote_b": "I only had one at lunch",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 6,
+    "speaker": "Witness",
+    "line_start": 21,
+    "line_end": 21,
+    "question": "",
+    "answer": "I had not been drinking. I had finished work at about five and gone straight home."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 13,
+    "speaker": "CALLER",
+    "line_start": 19,
+    "line_end": 20,
+    "question": "Right lane. Thank you. Ambulance is on its way.",
+    "answer": "I'm not drunk or nothing, I only had one at lunch [call ends 19:44:51]"
+   },
+   "assertions": {
+    "a": "I had not been drinking",
+    "b": "I only had one at lunch"
+   },
+   "pair_reason": "A denies any drinking; B admits one drink at lunch",
+   "assertion_ids": {
+    "a": "T0-6-1",
+    "b": "T1-13-2"
+   },
+   "basis": "quotes",
+   "score": 61,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"not\") while the other side affirms."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "not",
+      "had not"
+     ],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-03-02",
+     "date": "2024-03-02",
+     "seq": 6,
+     "line_start": 21,
+     "line_end": 21
+    },
+    {
+     "transcript": "session-02_2024-03-02",
+     "date": "2024-03-02",
+     "seq": 13,
+     "line_start": 19,
+     "line_end": 20
+    },
+    {
+     "transcript": "session-04_2024-11-19",
+     "date": "2024-11-19",
+     "seq": 8,
+     "line_start": 17,
+     "line_end": 17
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Which lane the witness occupied during the eastbound drive.",
+   "shared_fact": "which lane the witness occupied during the drive",
+   "explanation": "Session 2 says \"I was in the right lane going east\"; the later session says \"I had been in the left lane the whole way.\" The right lane and the left lane cannot both be the lane occupied for the entire drive. The incompatible lane specifics are stated directly rather than merely implied.",
+   "quote_a": "I was in the right lane going east",
+   "quote_b": "I had been in the left lane the whole way",
+   "session_a": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 11,
+    "speaker": "CALLER",
+    "line_start": 17,
+    "line_end": 17,
+    "question": "And where were you driving?",
+    "answer": "I was in the right lane going east, coming off the roundabout"
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 2,
+    "speaker": "DC WHYTE",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "I was in the left lane. I had been in the left lane the whole way.",
+    "answer": "You told the officer at the scene you were in the right lane."
+   },
+   "assertions": {
+    "a": "I was in the right lane going east",
+    "b": "I had been in the left lane the whole way"
+   },
+   "pair_reason": "right lane contradicts left lane the whole way",
+   "assertion_ids": {
+    "a": "T1-11-1",
+    "b": "T2-2-2"
+   },
+   "basis": "mixed",
+   "score": 43,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "No negation found",
+     "points": -8,
+     "evidence": "A direct contradiction usually carries an explicit denial; none was found in either text."
+    },
+    {
+     "key": "absolutes",
+     "label": "Unqualified language",
+     "points": 6,
+     "evidence": "session 2 uses absolute phrasing (\"the whole\") - hard to walk back later."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [
+      "the whole"
+     ],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.14,
+    "basis": "mixed",
+    "quote_grounded": {
+     "a": true,
+     "b": false
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-03-02",
+     "date": "2024-03-02",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 13
+    },
+    {
+     "transcript": "session-02_2024-03-02",
+     "date": "2024-03-02",
+     "seq": 11,
+     "line_start": 17,
+     "line_end": 17
+    },
+    {
+     "transcript": "session-04_2024-11-19",
+     "date": "2024-11-19",
+     "seq": 2,
+     "line_start": 11,
+     "line_end": 11
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Which vehicle struck the other in the collision.",
+   "shared_fact": "who struck whom in the collision",
+   "explanation": "Session 1 makes the other vehicle the actor: \"The impact happened before I had come to a stop, so I was still moving when it hit.\" Session 2 says the opposite: \"I'm the one what hit him.\" These assign incompatible actors to the same striking act, which is an agency conflict and therefore direct; that both vehicles may have been moving does not resolve who struck whom.",
+   "quote_a": "I was still moving when it hit",
+   "quote_b": "I'm the one what hit him",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 4,
+    "speaker": "Witness",
+    "line_start": 15,
+    "line_end": 16,
+    "question": "",
+    "answer": "A vehicle came out of the side road at speed without stopping. I braked hard. I did not sound the horn. The impact happened before I had come to a stop, so I was still moving when it hit."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 5,
+    "speaker": "CALLER",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "Are you the driver?",
+    "answer": "I'm the one what hit him [inaudible] he come out the side street"
+   },
+   "assertions": {
+    "a": "The impact happened before I had come to a stop, so I was still moving when it hit",
+    "b": "I'm the one what hit him"
+   },
+   "pair_reason": "A says the other vehicle struck him; B says he struck the other",
+   "assertion_ids": {
+    "a": "T0-4-5",
+    "b": "T1-5-1"
+   },
+   "basis": "quotes",
+   "score": 37,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "No negation found",
+     "points": -8,
+     "evidence": "A direct contradiction usually carries an explicit denial; none was found in either text."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.25,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-03-02",
+     "date": "2024-03-02",
+     "seq": 4,
+     "line_start": 15,
+     "line_end": 16
+    },
+    {
+     "transcript": "session-02_2024-03-02",
+     "date": "2024-03-02",
+     "seq": 5,
+     "line_start": 11,
+     "line_end": 11
+    }
+   ]
+  }
+ ],
+ "dismissed": [
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "How long the witness had been in the left-hand lane.",
+   "shared_fact": "how long the witness had been in the left-hand lane",
+   "explanation": "Session 1 says he had been \"in that lane since the roundabout\"; Session 2 says \"I had been in the left lane the whole way.\" Both agree he was in the left lane, and \"the whole way\" is vague language that can encompass the stretch from the roundabout onward. The duration difference does not change the material account of which lane he occupied.",
+   "quote_a": "I had been in that lane since the roundabout",
+   "quote_b": "I had been in the left lane the whole way",
+   "session_a": {
+    "transcript": "session-01_2024-03-02",
+    "date": "2024-03-02",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 11,
+    "line_end": 13,
+    "question": "",
+    "answer": "On the evening of Friday 23 February I was driving east along Eastfield Road in my own car, not the works van. It was dark and it had been raining. I was in the left hand lane and I had been in that lane since the roundabout."
+   },
+   "session_b": {
+    "transcript": "session-04_2024-11-19",
+    "date": "2024-11-19",
+    "seq": 2,
+    "speaker": "DC WHYTE",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "I was in the left lane. I had been in the left lane the whole way.",
+    "answer": "You told the officer at the scene you were in the right lane."
+   },
+   "assertions": {
+    "a": "I had been in that lane since the roundabout",
+    "b": "I had been in the left lane the whole way"
+   },
+   "pair_reason": "A says only since the roundabout; B says the whole way, a longer period",
+   "assertion_ids": {
+    "a": "T0-3-6",
+    "b": "T2-2-2"
+   },
+   "basis": "mixed",
+   "score": 48,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "absolutes",
+     "label": "Unqualified language",
+     "points": 6,
+     "evidence": "session 2 uses absolute phrasing (\"the whole\") - hard to walk back later."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [
+      "the whole"
+     ],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.17,
+    "basis": "mixed",
+    "quote_grounded": {
+     "a": true,
+     "b": false
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-03-02",
+     "date": "2024-03-02",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 13
+    },
+    {
+     "transcript": "session-04_2024-11-19",
+     "date": "2024-11-19",
+     "seq": 2,
+     "line_start": 11,
+     "line_end": 11
+    }
+   ]
+  }
+ ],
+ "stats": {
+  "llm_calls": 8,
+  "llm_seconds": 72.8,
+  "llm_failures": 0,
+  "assertions": 36,
+  "candidates": 7,
+  "candidates_found": 7,
+  "statements": 22,
+  "sessions": 3,
+  "findings": 3,
+  "dismissed": 1,
+  "overrides": 0,
+  "elapsed_s": 33.6,
+  "strict": true,
+  "backend": "Claude Code CLI \u00b7 CLI default"
+ },
+ "elapsed_s": 33.6,
+ "case": "diag-eastfield"
+}

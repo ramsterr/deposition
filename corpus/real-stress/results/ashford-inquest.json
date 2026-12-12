@@ -1,0 +1,733 @@
+{
+ "findings": [
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness signed the permit",
+   "shared_fact": "whether the witness signed the permit",
+   "explanation": "Session 1 affirms signing with specificity: 'I signed the permit at 2:55 p.m. before I went upstairs.' Session 2 denies it outright: 'I never signed the permit either.' An explicit affirmation and an explicit denial of the same act cannot both be true.",
+   "quote_a": "I signed the permit at 2:55 p.m.",
+   "quote_b": "I never signed the permit either.",
+   "session_a": {
+    "transcript": "session-01_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 7,
+    "speaker": "A",
+    "line_start": 17,
+    "line_end": 17,
+    "question": "Did you sign the permit?",
+    "answer": "I signed the permit at 2:55 p.m. before I went upstairs."
+   },
+   "session_b": {
+    "transcript": "session-03_2025-01-08",
+    "date": "2025-01-08",
+    "seq": 1,
+    "speaker": "PRIYA NAIR",
+    "line_start": 2,
+    "line_end": 2,
+    "question": "",
+    "answer": "I never signed the permit either."
+   },
+   "assertions": {
+    "a": "I signed the permit at 2:55 p.m.",
+    "b": "I never signed the permit"
+   },
+   "pair_reason": "A says he signed the permit at 2:55 p.m.; B denies ever signing it",
+   "assertion_ids": {
+    "a": "T0-7-1",
+    "b": "T2-1-1"
+   },
+   "basis": "quotes",
+   "score": 73,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 2 negates (\"never\") while the other side affirms."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 33% - the texts argue the same facts."
+    },
+    {
+     "key": "absolutes",
+     "label": "Unqualified language",
+     "points": 6,
+     "evidence": "session 2 uses absolute phrasing (\"never\") - hard to walk back later."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "2:55 p.m"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [
+      "never"
+     ],
+     "hedges": [],
+     "absolutes": [
+      "never"
+     ],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.33,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-03-04",
+     "date": "2024-03-04",
+     "seq": 7,
+     "line_start": 17,
+     "line_end": 17
+    },
+    {
+     "transcript": "session-03_2025-01-08",
+     "date": "2025-01-08",
+     "seq": 1,
+     "line_start": 2,
+     "line_end": 2
+    },
+    {
+     "transcript": "session-04_2025-06-02",
+     "date": "2025-06-02",
+     "seq": 4,
+     "line_start": 12,
+     "line_end": 12
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness spoke with the foreman on 12 February",
+   "shared_fact": "whether the witness spoke with the foreman",
+   "explanation": "Session 1 explicitly denies any contact: 'I never spoke to the foreman that day,' adding that he 'dealt with the site clerk.' Session 2 just as explicitly affirms the opposite: 'I spoke with the foreman at about 3:15 p.m. on 12 February, in the site office.' The denial and the affirmation are on the face of the two answers.",
+   "quote_a": "I never spoke to the foreman that day.",
+   "quote_b": "I spoke with the foreman at about 3:15 p.m.",
+   "session_a": {
+    "transcript": "session-01_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 3,
+    "speaker": "A",
+    "line_start": 11,
+    "line_end": 11,
+    "question": "Did you speak with the foreman that day?",
+    "answer": "I never spoke to the foreman that day. I dealt with the site clerk."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-06-02",
+    "date": "2025-06-02",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 10,
+    "question": "",
+    "answer": "I spoke with the foreman at about 3:15 p.m. on 12 February, in the site office."
+   },
+   "assertions": {
+    "a": "I never spoke to the foreman that day",
+    "b": "I spoke with the foreman at about 3:15 p.m. on 12 February, in the site office"
+   },
+   "pair_reason": "A denies ever speaking to the foreman that day; B recounts a 3:15 p.m. conversation with the foreman in the site office",
+   "assertion_ids": {
+    "a": "T0-3-1",
+    "b": "T3-3-1"
+   },
+   "basis": "quotes",
+   "score": 67,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "Negation asymmetry",
+     "points": 16,
+     "evidence": "session 1 negates (\"never\") while the other side affirms."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": -6,
+     "evidence": "session 2: \"about 5\" - imprecise recall lowers certainty."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 33% - the texts argue the same facts."
+    },
+    {
+     "key": "absolutes",
+     "label": "Unqualified language",
+     "points": 6,
+     "evidence": "session 1 uses absolute phrasing (\"never\") - hard to walk back later."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [
+      "never"
+     ],
+     "hedges": [],
+     "absolutes": [
+      "never"
+     ],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [
+      "about 5"
+     ],
+     "absolutes": [],
+     "times": [
+      "3:15 p.m"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.33,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-03-04",
+     "date": "2024-03-04",
+     "seq": 3,
+     "line_start": 11,
+     "line_end": 11
+    },
+    {
+     "transcript": "session-04_2025-06-02",
+     "date": "2025-06-02",
+     "seq": 3,
+     "line_start": 10,
+     "line_end": 10
+    },
+    {
+     "transcript": "session-03_2025-01-08",
+     "date": "2025-01-08",
+     "seq": 0,
+     "line_start": 1,
+     "line_end": 1
+    }
+   ],
+   "merged_count": 3
+  },
+  {
+   "type": "direct",
+   "model_type": "direct",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness was at the office after 3 p.m. on 12 February",
+   "shared_fact": "whether the witness was at the office after 3 p.m.",
+   "explanation": "Session 1 fixes his departure as 'before three that afternoon,' which necessarily places him away from the site. Session 2 states flatly, 'I was still at the office at 3:30 p.m.' These are incompatible specifics about the same fact - his presence at the office after 3 p.m. - and the conflict is visible without any intermediate reasoning beyond the plain meaning of 'left.'",
+   "quote_a": "I left before three that afternoon, I am fairly sure.",
+   "quote_b": "I was still at the office at 3:30 p.m.",
+   "session_a": {
+    "transcript": "session-01_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 5,
+    "speaker": "A",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "When did you leave the site?",
+    "answer": "I left before three that afternoon, I am fairly sure."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-06-02",
+    "date": "2025-06-02",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "",
+    "answer": "I was still at the office at 3:30 p.m. when the rain started."
+   },
+   "assertions": {
+    "a": "I left before three that afternoon, I am fairly sure",
+    "b": "I was still at the office at 3:30 p.m."
+   },
+   "pair_reason": "A says he left before 3 p.m.; B says he was still at the office at 3:30 p.m.",
+   "assertion_ids": {
+    "a": "T0-5-1",
+    "b": "T3-5-1"
+   },
+   "basis": "quotes",
+   "score": 37,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for direct",
+     "points": 45,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "negation",
+     "label": "No negation found",
+     "points": -8,
+     "evidence": "A direct contradiction usually carries an explicit denial; none was found in either text."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "three"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "3:30 p.m"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": 30,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-03-04",
+     "date": "2024-03-04",
+     "seq": 5,
+     "line_start": 14,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-04_2025-06-02",
+     "date": "2025-06-02",
+     "seq": 3,
+     "line_start": 10,
+     "line_end": 10
+    },
+    {
+     "transcript": "session-04_2025-06-02",
+     "date": "2025-06-02",
+     "seq": 5,
+     "line_start": 14,
+     "line_end": 14
+    },
+    {
+     "transcript": "session-03_2025-01-08",
+     "date": "2025-01-08",
+     "seq": 2,
+     "line_start": 3,
+     "line_end": 3
+    }
+   ],
+   "merged_count": 4
+  },
+  {
+   "type": "inferential",
+   "model_type": "inferential",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Whether the witness was present at the site at 3:15 p.m.",
+   "shared_fact": "whether the witness was present at the site at 3:15 p.m.",
+   "explanation": "Session 1 says \"I left before three, like I said,\" which is fine on its own. Session 2 says \"I spoke with the foreman at about 3:15 p.m. on 12 February, in the site office,\" also fine on its own. Only by connecting them - a 3:15 p.m. meeting in the site office requires the witness to still be on site after he claims to have left - does the contradiction emerge, so one step of reasoning is needed.",
+   "quote_a": "I left before three, like I said.",
+   "quote_b": "at about 3:15 p.m. on 12 February, in the site office",
+   "session_a": {
+    "transcript": "session-03_2025-01-08",
+    "date": "2025-01-08",
+    "seq": 2,
+    "speaker": "PRIYA NAIR",
+    "line_start": 3,
+    "line_end": 3,
+    "question": "",
+    "answer": "I left before three, like I said."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-06-02",
+    "date": "2025-06-02",
+    "seq": 3,
+    "speaker": "Witness",
+    "line_start": 10,
+    "line_end": 10,
+    "question": "",
+    "answer": "I spoke with the foreman at about 3:15 p.m. on 12 February, in the site office."
+   },
+   "assertions": {
+    "a": "I left before three",
+    "b": "I spoke with the foreman at about 3:15 p.m. on 12 February, in the site office"
+   },
+   "pair_reason": "claims he left before three but describes a 3:15 p.m. meeting in the site office",
+   "assertion_ids": {
+    "a": "T2-2-1",
+    "b": "T3-3-1"
+   },
+   "basis": "quotes",
+   "score": 17,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for inferential",
+     "points": 37,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "numeric",
+     "label": "Times nearly agree",
+     "points": -14,
+     "evidence": "three vs 3:15 p.m - only 15 minutes apart, inside the tolerance of ordinary recollection."
+    },
+    {
+     "key": "hedging",
+     "label": "Hedged language",
+     "points": -6,
+     "evidence": "session 2: \"about 5\" - imprecise recall lowers certainty."
+    },
+    {
+     "key": "entities",
+     "label": "No named bridge",
+     "points": 0,
+     "evidence": "Neither text names the shared subject explicitly; the inference rests on context. (No adjustment.)"
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "three"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [
+      "about 5"
+     ],
+     "absolutes": [],
+     "times": [
+      "3:15 p.m"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": 15,
+    "content_overlap": 0.0,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-03_2025-01-08",
+     "date": "2025-01-08",
+     "seq": 2,
+     "line_start": 3,
+     "line_end": 3
+    },
+    {
+     "transcript": "session-04_2025-06-02",
+     "date": "2025-06-02",
+     "seq": 3,
+     "line_start": 10,
+     "line_end": 10
+    }
+   ]
+  }
+ ],
+ "dismissed": [
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "The time the witness arrived at the site office on 12 February",
+   "shared_fact": "time of arrival at the site office",
+   "explanation": "The two accounts differ by only three minutes: '2:50 p.m.' in the first session versus '2:47 p.m. by my own note' in the second. This is ordinary rounding versus a documented note about the same arrival, not a contradiction. The difference does not change the material story of when he reached the office.",
+   "quote_a": "I arrived at the site office at 2:50 p.m.",
+   "quote_b": "got to the site office at 2:47 p.m. by my own note",
+   "session_a": {
+    "transcript": "session-01_2024-03-04",
+    "date": "2024-03-04",
+    "seq": 1,
+    "speaker": "A",
+    "line_start": 8,
+    "line_end": 8,
+    "question": "Where were you on the afternoon of 12 February?",
+    "answer": "I arrived at the site office at 2:50 p.m. and stayed until the end of the shift."
+   },
+   "session_b": {
+    "transcript": "session-02_2024-07-19",
+    "date": "2024-07-19",
+    "seq": 0,
+    "speaker": "Witness",
+    "line_start": 1,
+    "line_end": 3,
+    "question": "",
+    "answer": "On 12 February I got to the site office at 2:47 p.m. by my own note. The shift briefing ran longer than usual and the scaffold tag was discussed. I remember the rain started while I was upstairs."
+   },
+   "assertions": {
+    "a": "I arrived at the site office at 2:50 p.m.",
+    "b": "On 12 February I got to the site office at 2:47 p.m. by my own note"
+   },
+   "pair_reason": "Gives a different arrival time at the site office (2:50 p.m. vs 2:47 p.m.)",
+   "assertion_ids": {
+    "a": "T0-1-1",
+    "b": "T1-0-1"
+   },
+   "basis": "quotes",
+   "score": 43,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    },
+    {
+     "key": "numeric",
+     "label": "Times nearly agree",
+     "points": -5,
+     "evidence": "2:50 p.m vs 2:47 p.m - only 3 minutes apart, inside the tolerance of ordinary recollection."
+    },
+    {
+     "key": "lexical",
+     "label": "Strong topical overlap",
+     "points": 6,
+     "evidence": "Content-word overlap 50% - the texts argue the same facts."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "2:50 p.m"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "2:47 p.m"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": 3,
+    "content_overlap": 0.5,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-01_2024-03-04",
+     "date": "2024-03-04",
+     "seq": 1,
+     "line_start": 8,
+     "line_end": 8
+    },
+    {
+     "transcript": "session-02_2024-07-19",
+     "date": "2024-07-19",
+     "seq": 0,
+     "line_start": 1,
+     "line_end": 3
+    }
+   ]
+  },
+  {
+   "type": "false_positive",
+   "model_type": "false_positive",
+   "overridden": false,
+   "override_reason": "",
+   "conflict_point": "Where the witness was when the rain began",
+   "shared_fact": "when the rain started",
+   "explanation": "Session 1 gives only a location - 'I remember the rain started while I was upstairs' - and no time. Session 2 gives a time and a location - 'still at the office at 3:30 p.m. when the rain started' - but does not establish that the office is not upstairs, so the two can be reconciled. The candidate as framed compares a location claim against a timing claim about the same event, which is not a contradiction on the face of these answers.",
+   "quote_a": "I remember the rain started while I was upstairs.",
+   "quote_b": "I was still at the office at 3:30 p.m. when the rain started.",
+   "session_a": {
+    "transcript": "session-02_2024-07-19",
+    "date": "2024-07-19",
+    "seq": 0,
+    "speaker": "Witness",
+    "line_start": 1,
+    "line_end": 3,
+    "question": "",
+    "answer": "On 12 February I got to the site office at 2:47 p.m. by my own note. The shift briefing ran longer than usual and the scaffold tag was discussed. I remember the rain started while I was upstairs."
+   },
+   "session_b": {
+    "transcript": "session-04_2025-06-02",
+    "date": "2025-06-02",
+    "seq": 5,
+    "speaker": "Witness",
+    "line_start": 14,
+    "line_end": 14,
+    "question": "",
+    "answer": "I was still at the office at 3:30 p.m. when the rain started."
+   },
+   "assertions": {
+    "a": "I remember the rain started while I was upstairs",
+    "b": "The rain started at 3:30 p.m."
+   },
+   "pair_reason": "A places the rain's onset while she was upstairs, while B fixes the rain's start at 3:30 p.m., when she says she was still in the office",
+   "assertion_ids": {
+    "a": "T1-0-4",
+    "b": "T3-5-2"
+   },
+   "basis": "quotes",
+   "score": 42,
+   "breakdown": [
+    {
+     "key": "base",
+     "label": "Base for false_positive",
+     "points": 42,
+     "evidence": "Prior by classification type; the measured features below adjust it."
+    }
+   ],
+   "signals": {
+    "a": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "b": {
+     "negations": [],
+     "hedges": [],
+     "absolutes": [],
+     "times": [
+      "3:30 p.m"
+     ],
+     "quantities": [],
+     "entities": [],
+     "non_answer": false,
+     "question": false
+    },
+    "time_delta_minutes": null,
+    "content_overlap": 0.22,
+    "basis": "quotes",
+    "quote_grounded": {
+     "a": true,
+     "b": true
+    }
+   },
+   "citations": [
+    {
+     "transcript": "session-02_2024-07-19",
+     "date": "2024-07-19",
+     "seq": 0,
+     "line_start": 1,
+     "line_end": 3
+    },
+    {
+     "transcript": "session-04_2025-06-02",
+     "date": "2025-06-02",
+     "seq": 5,
+     "line_start": 14,
+     "line_end": 14
+    }
+   ]
+  }
+ ],
+ "stats": {
+  "llm_calls": 12,
+  "llm_seconds": 84.8,
+  "llm_failures": 0,
+  "assertions": 19,
+  "candidates": 10,
+  "candidates_found": 10,
+  "statements": 15,
+  "sessions": 4,
+  "findings": 4,
+  "dismissed": 2,
+  "overrides": 0,
+  "elapsed_s": 24.8,
+  "strict": true,
+  "backend": "Claude Code CLI \u00b7 CLI default"
+ },
+ "elapsed_s": 24.8,
+ "case": "ashford-inquest"
+}
