@@ -968,7 +968,10 @@ function backendFlag(id) {
     if (cfg.env.anthropic_key) return ["ok", "env key"];
     return ["bad", "no key"];
   }
-  return av.opencode ? ["ok", "reachable"] : ["bad", "not answering"];
+  const st = (cfg && cfg.effective && cfg.effective.opencode_state) || "";
+  if (st === "unauthorized") return ["bad", "unauthorized"];
+  if (st === "ok" || av.opencode) return ["ok", "signed in"];
+  return ["bad", "not answering"];
 }
 
 function defaultModel(backend, tier) {
@@ -1034,7 +1037,12 @@ function credHtml(target) {
             <input id="opencodePw" type="password" autocomplete="new-password"
                    placeholder="${savedPw ? "Leave blank to keep" : "only if required"}"></label>
         </div>
-      </details>`;
+      </details>
+      <div class="key-row">
+        <button type="button" id="ocLogin" class="btn btn-quiet">Log in</button>
+        <span id="ocLoginResult" class="settings-hint" role="status" aria-live="polite"></span>
+      </div>
+      <p class="settings-hint">Start the server with <span class="mono">opencode serve</span> and sign in once with <span class="mono">opencode auth login</span>. The pipeline reuses that login; the credentials above are only needed if your server enforces auth.</p>`;
   }
   return "";
 }
@@ -1075,6 +1083,51 @@ function renderSettings() {
     clearing.opencode = true;
     keyDraft.opencode = "";
     renderSettings();
+  });
+
+  const ocLogin = $("#ocLogin");
+  if (ocLogin) ocLogin.addEventListener("click", async () => {
+    const payload = {};
+    const url = (($("#opencodeUrl") || {}).value || "").trim();
+    if (url) payload.server_url = url;
+    const key = (($("#opencodeKey") || {}).value || "").trim();
+    if (key) payload.api_key = key;
+    const user = (($("#opencodeUser") || {}).value || "").trim();
+    if (user) payload.username = user;
+    const pw = ($("#opencodePw") || {}).value || "";
+    if (pw) payload.password = pw;
+    ocLogin.disabled = true;
+    ocLogin.textContent = "Signing in…";
+    try {
+      const r = await fetch("/api/opencode/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || `Server returned ${r.status}`);
+      if (j.ok) {
+        cfg = j;
+        keyDraft.opencode = "";
+        clearing.opencode = false;
+        renderSettings();
+        checkHealth();
+        showTest(true, `OpenCode login ok · ${j.detail}${j.models ? ` · ${j.models} models` : ""}`);
+        toast("Signed in to OpenCode");
+      } else {
+        ocLogin.disabled = false;
+        ocLogin.textContent = "Log in";
+        const out = $("#ocLoginResult");
+        if (out) out.textContent = j.detail || "Login failed";
+        showTest(false, `OpenCode login failed · ${j.detail}`);
+      }
+    } catch (e) {
+      ocLogin.disabled = false;
+      ocLogin.textContent = "Log in";
+      const out = $("#ocLoginResult");
+      if (out) out.textContent = e.message;
+      showTest(false, `OpenCode login failed · ${e.message}`);
+    }
   });
 
   const st = cfg.settings[target] || {};

@@ -66,6 +66,7 @@ OPENCODE_FALLBACK = [
 
 _CLI_PATH: str | None = None
 _OC_CACHE: tuple[float, bool] | None = None
+_OC_AUTH_CACHE: tuple[float, str] | None = None
 _STATS: dict[str, float] = {"calls": 0, "seconds": 0.0}
 
 
@@ -100,13 +101,30 @@ def _opencode_url() -> str:
             or DEFAULT_OPENCODE_URL).rstrip("/")
 
 
-def _opencode_headers() -> dict:
-    section = cfg()["opencode"]
-    key = section.get("api_key") or ""
+def _opencode_section(overrides: dict | None = None) -> dict:
+    """Effective OpenCode connection: saved settings, then env, then overrides."""
+    section = dict(cfg()["opencode"])
+    for field, env in (("server_url", "OPENCODE_SERVER_URL"),
+                       ("username", "OPENCODE_SERVER_USERNAME"),
+                       ("password", "OPENCODE_SERVER_PASSWORD")):
+        if not section.get(field):
+            section[field] = _env(env)
+    if overrides:
+        for field in ("server_url", "api_key", "username", "password"):
+            value = overrides.get(field)
+            if isinstance(value, str) and value.strip():
+                section[field] = value.strip()
+    section["server_url"] = (section.get("server_url")
+                             or DEFAULT_OPENCODE_URL).rstrip("/")
+    return section
+
+
+def _opencode_headers_for(section: dict) -> dict:
+    key = (section.get("api_key") or "").strip()
     if key:
         return {"authorization": f"Bearer {key}"}
-    user = section.get("username") or _env("OPENCODE_SERVER_USERNAME")
-    password = section.get("password") or _env("OPENCODE_SERVER_PASSWORD")
+    user = (section.get("username") or "").strip()
+    password = (section.get("password") or "").strip()
     if password:
         token = base64.b64encode(
             f"{user or 'opencode'}:{password}".encode()).decode()
@@ -114,8 +132,20 @@ def _opencode_headers() -> dict:
     return {}
 
 
+def _opencode_headers() -> dict:
+    return _opencode_headers_for(_opencode_section())
+
+
 class LLMError(RuntimeError):
     pass
+
+
+class LLMHTTPError(LLMError):
+    """HTTP failure that keeps the status code for auth diagnosis."""
+
+    def __init__(self, code: int, message: str):
+        super().__init__(message)
+        self.code = code
 
 
 # ---------------------------------------------------------------- backend
@@ -144,8 +174,9 @@ def _http(url: str, body: dict | None = None, method: str | None = None,
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             raw = resp.read()
     except urllib.error.HTTPError as e:
-        raise LLMError(f"HTTP {e.code} from {url}: "
-                       f"{e.read().decode('utf-8', 'replace')[:300]}") from e
+        raise LLMHTTPError(
+            e.code, f"HTTP {e.code} from {url}: "
+                    f"{e.read().decode('utf-8', 'replace')[:300]}") from e
     if not raw:
         return {}
     return json.loads(raw)
@@ -163,6 +194,81 @@ def _opencode_available() -> bool:
         ok = False
     _OC_CACHE = (now, ok)
     return ok
+
+
+def opencode_check(overrides: dict | None = None) -> dict:
+    """Probe an OpenCode server and classify the credential state.
+
+    Returns {"state": "ok"|"unauthorized"|"unreachable"|"error",
+             "ok": bool, "url": str, "detail": str}. Health is often
+    public, so the auth verdict comes from the same session route the
+    pipeline uses; no model tokens are spent.
+    """
+    section = _opencode_section(overrides)
+    url = section["server_url"]
+    headers = _opencode_headers_for(section)
+    result = {"state": "error", "ok": False, "url": url, "detail": ""}
+    try:
+        _http(f"{url}/api/health", timeout=3.0, headers_extra=headers)
+    except LLMHTTPError as e:
+        if e.code in (401, 403):
+            result.update(
+                state="unauthorized",
+                detail="The OpenCode server rejected these credentials.")
+        else:
+            result.update(
+                state="error",
+                detail=f"OpenCode health check failed: HTTP {e.code}.")
+        return result
+    except Exception as e:  # noqa: BLE001 - any transport failure means down
+        result.update(
+            state="unreachable",
+            detail=f"No OpenCode server answered at {url} ({e}).")
+        return result
+    try:
+        _http(f"{url}/api/session", timeout=3.0, headers_extra=headers)
+    except LLMHTTPError as e:
+        if e.code in (401, 403):
+            result.update(
+                state="unauthorized",
+                detail="The server is up but rejected these credentials.")
+        elif e.code in (404, 405):
+            result.update(
+                state="ok", ok=True,
+                detail=f"OpenCode server reachable at {url}.")
+        else:
+            result.update(
+                state="error",
+                detail=f"OpenCode auth check failed: HTTP {e.code}.")
+        return result
+    except Exception as e:  # noqa: BLE001 - reachable but unreadable answer
+        result.update(state="error",
+                      detail=f"OpenCode auth check failed: {e}")
+        return result
+    result.update(state="ok", ok=True,
+                  detail=f"Signed in to OpenCode at {url}.")
+    return result
+
+
+def opencode_state() -> str:
+    """Cached auth state for the UI; never raises."""
+    global _OC_AUTH_CACHE
+    now = time.monotonic()
+    if _OC_AUTH_CACHE and now - _OC_AUTH_CACHE[0] < 10.0:
+        return _OC_AUTH_CACHE[1]
+    try:
+        state = opencode_check()["state"]
+    except Exception:  # noqa: BLE001 - describe() must never fail
+        state = "error"
+    _OC_AUTH_CACHE = (now, state)
+    return state
+
+
+def refresh_opencode() -> None:
+    """Drop cached availability/auth state after a settings change."""
+    global _OC_CACHE, _OC_AUTH_CACHE
+    _OC_CACHE = None
+    _OC_AUTH_CACHE = None
 
 
 def _select_backend() -> str:
@@ -239,12 +345,14 @@ def describe() -> dict:
     except LLMError as e:
         return {"backend": "none", "label": str(e), "ok": False,
                 "model_primary": "", "model_fast": "",
-                "available": available, "error": str(e)}
+                "available": available, "error": str(e),
+                "opencode_state": opencode_state()}
     return {"backend": backend, "label": backend_label(),
             "ok": backend != "none",
             "model_primary": resolve_model("primary"),
             "model_fast": resolve_model("fast"),
-            "available": available}
+            "available": available,
+            "opencode_state": opencode_state()}
 
 
 def probe() -> dict:
