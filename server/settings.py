@@ -23,7 +23,7 @@ PATH = DATA_DIR / "settings.json"
 BACKENDS = ("auto", "claude", "anthropic", "opencode")
 
 DEFAULTS: dict = {
-    "backend": "auto",
+    "backend": "claude",
     "claude": {"primary_model": "", "fast_model": ""},
     "anthropic": {"api_key": "", "base_url": "",
                   "primary_model": "", "fast_model": ""},

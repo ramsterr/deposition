@@ -166,7 +166,7 @@ def _opencode_available() -> bool:
 
 
 def _select_backend() -> str:
-    pref = (cfg()["backend"] or "auto").lower()
+    pref = (cfg()["backend"] or "claude").lower()
     if pref not in ("auto", "claude", "anthropic", "opencode"):
         raise LLMError(f"Unknown backend {pref!r} "
                        "(use auto, claude, anthropic or opencode).")

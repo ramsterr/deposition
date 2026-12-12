@@ -927,7 +927,7 @@ const BACKEND_META = [
 ];
 
 let cfg = null;
-let draftBackend = "auto";
+let draftBackend = "claude";
 const keyDraft = { anthropic: "", opencode: "" };
 const clearing = { anthropic: false, opencode: false };
 
@@ -1168,7 +1168,7 @@ async function loadSettings() {
     if (!r.ok) throw new Error(`Server returned ${r.status}`);
     const next = await r.json();
     cfg = next;
-    draftBackend = cfg.settings.backend || "auto";
+    draftBackend = cfg.settings.backend || "claude";
     keyDraft.anthropic = keyDraft.opencode = "";
     clearing.anthropic = clearing.opencode = false;
     renderSettings();
