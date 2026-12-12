@@ -64,6 +64,8 @@ class SettingsIn(BaseModel):
 
 
 class OpenCodeLoginIn(BaseModel):
+    mode: str | None = Field(default=None, max_length=20)
+    provider: str | None = Field(default=None, max_length=20)
     server_url: str | None = Field(default=None, max_length=200)
     api_key: str | None = Field(default=None, max_length=400)
     username: str | None = Field(default=None, max_length=200)

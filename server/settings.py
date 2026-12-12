@@ -27,7 +27,8 @@ DEFAULTS: dict = {
     "claude": {"primary_model": "", "fast_model": ""},
     "anthropic": {"api_key": "", "base_url": "",
                   "primary_model": "", "fast_model": ""},
-    "opencode": {"server_url": "", "api_key": "", "username": "",
+    "opencode": {"mode": "local", "provider": "zen",
+                 "server_url": "", "api_key": "", "username": "",
                  "password": "", "primary_model": "", "fast_model": ""},
 }
 

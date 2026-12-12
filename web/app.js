@@ -946,6 +946,7 @@ const BACKEND_META = [
 let cfg = null;
 let draftBackend = "claude";
 const keyDraft = { anthropic: "", opencode: "" };
+const ocDraft = { mode: "", provider: "" };
 const clearing = { anthropic: false, opencode: false };
 
 function backendTitle(id) {
@@ -968,7 +969,13 @@ function backendFlag(id) {
     if (cfg.env.anthropic_key) return ["ok", "env key"];
     return ["bad", "no key"];
   }
+  const st0 = cfg.settings.opencode || {};
   const st = (cfg && cfg.effective && cfg.effective.opencode_state) || "";
+  if ((ocDraft.mode || st0.mode || "local") === "hosted") {
+    if (!st0.has_api_key) return ["bad", "no key"];
+    if (st === "unauthorized") return ["bad", "key rejected"];
+    return ["ok", "key saved"];
+  }
   if (st === "unauthorized") return ["bad", "unauthorized"];
   if (st === "ok" || av.opencode) return ["ok", "signed in"];
   return ["bad", "not answering"];
@@ -979,6 +986,8 @@ function defaultModel(backend, tier) {
   if (backend === "anthropic") {
     return tier === "fast" ? "claude-haiku-4-5" : "claude-sonnet-4-5";
   }
+  const st0 = (cfg && cfg.settings && cfg.settings.opencode) || {};
+  if ((ocDraft.mode || st0.mode || "local") === "hosted") return "big-pickle";
   return "opencode/claude-haiku-5-5";
 }
 
@@ -1014,19 +1023,48 @@ function credHtml(target) {
       </details>`;
   }
   if (target === "opencode") {
-    const savedKey = st.opencode.has_api_key;
-    const savedPw = st.opencode.has_password;
-    return `<label class="field">
+    const st0 = st.opencode;
+    const mode = ocDraft.mode || st0.mode || "local";
+    const provider = ocDraft.provider || st0.provider || "zen";
+    const hosted = mode === "hosted";
+    const savedKey = st0.has_api_key;
+    const savedPw = st0.has_password;
+    const modeRow = `<div class="cred-row">
+        <label class="field"><span class="field-label">Source</span>
+          <select id="opencodeMode">
+            <option value="local"${hosted ? "" : " selected"}>Local server</option>
+            <option value="hosted"${hosted ? " selected" : ""}>Zen / Go API key</option>
+          </select></label>
+        ${hosted ? `<label class="field"><span class="field-label">Provider</span>
+          <select id="opencodeProvider">
+            <option value="zen"${provider === "zen" ? " selected" : ""}>Zen</option>
+            <option value="go"${provider === "go" ? " selected" : ""}>Go</option>
+          </select></label>` : ""}
+      </div>`;
+    const keyField = `<label class="field">
+        <span class="field-label">API key${savedKey ? `<em class="saved-tag">${esc(st0.api_key_hint)}</em>` : ""}</span>
+        <input id="opencodeKey" type="password" autocomplete="off" spellcheck="false"
+               placeholder="${savedKey ? "Saved — leave blank to keep" : (hosted ? "paste your OpenCode Zen or Go key" : "Bearer token, if your server requires one")}"
+               value="${esc(keyDraft.opencode)}">
+      </label>`;
+    if (hosted) {
+      return `${modeRow}
+        ${keyField}
+        ${savedKey ? `<div class="key-row"><button type="button" id="clearOcKey" class="link">Remove saved key</button></div>` : ""}
+        ${clearing.opencode ? `<p class="settings-hint">The saved key is removed on save unless you enter a replacement key.</p>` : ""}
+        <div class="key-row">
+          <button type="button" id="ocLogin" class="btn btn-quiet">Verify key</button>
+          <span id="ocLoginResult" class="settings-hint" role="status" aria-live="polite"></span>
+        </div>
+        <p class="settings-hint">Calls <span class="mono">${provider === "go" ? "opencode.ai/zen/go/v1" : "opencode.ai/zen/v1"}</span> directly with the key from your OpenCode console — no local server needed.</p>`;
+    }
+    return `${modeRow}
+      <label class="field">
         <span class="field-label">Server URL</span>
         <input id="opencodeUrl" placeholder="http://127.0.0.1:4096" autocomplete="off" spellcheck="false"
                value="${esc(st.opencode.server_url || "")}">
       </label>
-      <label class="field">
-        <span class="field-label">API key<em>optional</em>${savedKey ? `<em class="saved-tag">${esc(st.opencode.api_key_hint)}</em>` : ""}</span>
-        <input id="opencodeKey" type="password" autocomplete="off" spellcheck="false"
-               placeholder="${savedKey ? "Saved — leave blank to keep" : "Bearer token, if your server requires one"}"
-               value="${esc(keyDraft.opencode)}">
-      </label>
+      ${keyField}
       ${savedKey ? `<div class="key-row"><button type="button" id="clearOcKey" class="link">Remove saved key</button></div>` : ""}
       ${clearing.opencode ? `<p class="settings-hint">The saved key is removed on save unless you enter a replacement key.</p>` : ""}
       <details class="cred-details"><summary>Advanced — basic auth</summary>
@@ -1085,6 +1123,19 @@ function renderSettings() {
     renderSettings();
   });
 
+  const ocMode = $("#opencodeMode");
+  if (ocMode) ocMode.addEventListener("change", () => {
+    captureKeys();
+    ocDraft.mode = ocMode.value;
+    renderSettings();
+  });
+  const ocProv = $("#opencodeProvider");
+  if (ocProv) ocProv.addEventListener("change", () => {
+    captureKeys();
+    ocDraft.provider = ocProv.value;
+    renderSettings();
+  });
+
   const ocLogin = $("#ocLogin");
   if (ocLogin) ocLogin.addEventListener("click", async () => {
     const payload = {};
@@ -1096,8 +1147,12 @@ function renderSettings() {
     if (user) payload.username = user;
     const pw = ($("#opencodePw") || {}).value || "";
     if (pw) payload.password = pw;
+    payload.mode = ($("#opencodeMode") || {}).value || "local";
+    payload.provider = ($("#opencodeProvider") || {}).value || "zen";
+    const hosted = payload.mode === "hosted";
+    const idle = hosted ? "Verify key" : "Log in";
     ocLogin.disabled = true;
-    ocLogin.textContent = "Signing in…";
+    ocLogin.textContent = hosted ? "Verifying…" : "Signing in…";
     try {
       const r = await fetch("/api/opencode/login", {
         method: "POST",
@@ -1116,14 +1171,14 @@ function renderSettings() {
         toast("Signed in to OpenCode");
       } else {
         ocLogin.disabled = false;
-        ocLogin.textContent = "Log in";
+        ocLogin.textContent = idle;
         const out = $("#ocLoginResult");
         if (out) out.textContent = j.detail || "Login failed";
         showTest(false, `OpenCode login failed · ${j.detail}`);
       }
     } catch (e) {
       ocLogin.disabled = false;
-      ocLogin.textContent = "Log in";
+      ocLogin.textContent = idle;
       const out = $("#ocLoginResult");
       if (out) out.textContent = e.message;
       showTest(false, `OpenCode login failed · ${e.message}`);
@@ -1139,15 +1194,20 @@ function renderSettings() {
   loadModels(target);
 }
 
+let modelReq = 0;
+
 async function loadModels(backend) {
+  const seq = ++modelReq;
   try {
     const r = await fetch(`/api/models?backend=${encodeURIComponent(backend)}`);
     const j = await r.json();
+    if (seq !== modelReq) return;
     $("#modelList").innerHTML = (j.models || [])
       .map((m) => `<option value="${esc(m.id)}">${esc(m.label || m.id)}</option>`).join("");
     $("#modelNote").textContent = j.note
       || `${(j.models || []).length} models offered — any model id can be typed.`;
   } catch {
+    if (seq !== modelReq) return;
     $("#modelNote").textContent = "Model list unavailable; type a model id.";
   }
 }
@@ -1188,7 +1248,10 @@ function collectSettings() {
     payload.anthropic = anth;
   }
   if (target === "opencode") {
-    const oc = { ...models, server_url: ($("#opencodeUrl") || {}).value?.trim() || "" };
+    const oc = { ...models,
+      mode: ($("#opencodeMode") || {}).value || "local",
+      provider: ($("#opencodeProvider") || {}).value || "zen",
+      server_url: ($("#opencodeUrl") || {}).value?.trim() || "" };
     const key = $("#opencodeKey");
     const typed = key ? key.value.trim() : "";
     if (typed) oc.api_key = typed;
@@ -1218,6 +1281,7 @@ async function saveSettings(thenTest) {
     cfg = j;
     keyDraft.anthropic = keyDraft.opencode = "";
     clearing.anthropic = clearing.opencode = false;
+    ocDraft.mode = ocDraft.provider = "";
     renderSettings();
     checkHealth();
     toast("Model settings saved");
@@ -1241,6 +1305,7 @@ async function loadSettings() {
     draftBackend = cfg.settings.backend || "claude";
     keyDraft.anthropic = keyDraft.opencode = "";
     clearing.anthropic = clearing.opencode = false;
+    ocDraft.mode = ocDraft.provider = "";
     renderSettings();
   } catch (e) {
     cfg = previous;
