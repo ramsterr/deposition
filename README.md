@@ -26,6 +26,10 @@ check the scores , type of error and reasoning
 <img width="3326" height="2054" alt="image" src="https://github.com/user-attachments/assets/34dd67f3-5387-4894-8393-e7d1a066473e" />
 
 
+# providers available 
+<img width="1174" height="1240" alt="image" src="https://github.com/user-attachments/assets/7679c9d8-eb44-4cdd-a677-3f7818dad167" />
+
+
 
 ## What it does
 
