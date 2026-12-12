@@ -8,3 +8,6 @@ __pycache__/
 data/
 .pytest_cache/
 deposition/
+
+# local grading output and unpublished test cases
+corpus/cases/results/

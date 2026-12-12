@@ -184,11 +184,19 @@ def _fake_classify(prompt: str) -> dict | list:
     return _classify_block(prompt)
 
 
-def _fake_double_check(prompt: str) -> dict:
+def _verify_block(block: str) -> dict:
     """The verify pass re-derives the scripted type from the record."""
-    item = _classify_block("")
-    if _kind_from_text(prompt):
-        item = _classify_block(f"Screening reason: {_kind_from_text(prompt)}")
+    blob = " ".join(re.findall(r'Witness answered: "(.*)"', block))
+    kind = ""
+    if "never spoke to the foreman" in blob:
+        kind = "foreman"
+    elif "never signed the permit" in blob:
+        kind = "permit"
+    elif "left before three" in blob:
+        kind = "leave"
+    elif "2:50" in blob or "2:47" in blob:
+        kind = "near_time"
+    item = _classify_block(f"Screening reason: {kind}" if kind else "")
     t = item["type"]
     return {
         "same_fact": "no" if t == "false_positive" else "yes",
@@ -199,10 +207,39 @@ def _fake_double_check(prompt: str) -> dict:
     }
 
 
-def _fake_adjudicate(prompt: str) -> dict:
+def _fake_double_check(prompt: str) -> dict | list:
+    """Single and batched verify calls re-derive the scripted type."""
+    if "Below are the" in prompt:
+        blocks = re.findall(
+            r"\nITEM (\d+)\n(.*?)(?=\n\nITEM \d+\n|\n\nReturn ONLY)",
+            prompt, re.S)
+        out = []
+        for index, block in blocks:
+            item = _verify_block(block)
+            item["index"] = int(index)
+            out.append(item)
+        return out
+    return _verify_block(prompt)
+
+
+def _fake_adjudicate(prompt: str) -> dict | list:
+    if "Below are the" in prompt:
+        blocks = re.findall(
+            r"\nITEM (\d+)\n(.*?)(?=\n\nITEM \d+\n|\n\nReturn ONLY)",
+            prompt, re.S)
+        out = []
+        for index, block in blocks:
+            item = _adjudicate_block(block)
+            item["index"] = int(index)
+            out.append(item)
+        return out
+    return _adjudicate_block(prompt)
+
+
+def _adjudicate_block(block: str) -> dict:
     item = _classify_block("")
-    if _kind_from_text(prompt):
-        item = _classify_block(f"Screening reason: {_kind_from_text(prompt)}")
+    if _kind_from_text(block):
+        item = _classify_block(f"Screening reason: {_kind_from_text(block)}")
     t = item["type"]
     item["same_fact"] = "no" if t == "false_positive" else "yes"
     item["both_true_possible"] = "yes" if t == "false_positive" else "no"
@@ -421,6 +458,89 @@ async def main() -> None:
           (pipeline._conservative_type(["false_positive", "inferential"]),
            pipeline._conservative_type(["false_positive", "direct"]),
            pipeline._conservative_type(["direct", "inferential"])))
+    check("a matching/conflict disagreement keeps the conflict",
+          pipeline._conservative_type(["matching", "direct"]) == "direct"
+          and pipeline._conservative_type(["matching", "inferential"])
+          == "inferential"
+          and pipeline._conservative_type(["matching", "false_positive"])
+          == "false_positive",
+          (pipeline._conservative_type(["matching", "direct"]),
+           pipeline._conservative_type(["matching", "inferential"]),
+           pipeline._conservative_type(["matching", "false_positive"])))
+    A = {"id": "T0-1-1", "transcript": "s1", "seq": 1, "claim":
+         "I signed the register at about half past two.", "topic": "signing"}
+    B = {"id": "T1-1-1", "transcript": "s2", "seq": 1, "claim":
+         "The register shows I signed at 2:34 p.m.", "topic": "signing"}
+    C = {"id": "T1-2-2", "transcript": "s2", "seq": 2, "claim":
+         "The isolation took around forty minutes.", "topic": "duration"}
+    D = {"id": "T2-2-2", "transcript": "s3", "seq": 2, "claim":
+         "That is 45 minutes isolated, pump back in service.", "topic": "duration"}
+    E = {"id": "T1-3-3", "transcript": "s2", "seq": 3, "claim":
+         "I could not say what the gauge read.", "topic": "gauge"}
+    F = {"id": "T2-3-3", "transcript": "s3", "seq": 3, "claim":
+         "The gauge read 4.2 bar at the panel.", "topic": "gauge"}
+    pool = {x["id"]: x for x in (A, B, C, D, E, F)}
+    added = pipeline._near_value_candidates(pool, set(), cap=8)
+    pairs = {(c["a"]["id"], c["b"]["id"]) for c in added}
+    check("near-value sweep pairs a hedged time against a precise one",
+          ("T0-1-1", "T1-1-1") in pairs, sorted(pairs))
+    check("near-value sweep pairs a rounded duration against an exact one",
+          ("T1-2-2", "T2-2-2") in pairs, sorted(pairs))
+    check("near-value sweep skips non-answers and same-session pairs",
+          all(x[0] != x[1] for x in pairs)
+          and not any("T1-3-3" in x for x in pairs)
+          and not any(x == ("T1-1-1", "T1-2-2") for x in pairs),
+          sorted(pairs))
+    again = pipeline._near_value_candidates(pool, {(a["id"], b["id"])
+                                                   for a, b in [(A, B)]}, cap=8)
+    check("near-value sweep never duplicates an existing candidate pair",
+          (("T0-1-1", "T1-1-1") not in
+           {(c["a"]["id"], c["b"]["id"]) for c in again}),
+          [(c["a"]["id"], c["b"]["id"]) for c in again])
+
+    check("adjudication can never erase a conflict two passes asserted",
+          pipeline._settle_type(["inferential", "matching"], "matching")
+          == "inferential"
+          and pipeline._settle_type(["direct", "matching"], "matching")
+          == "direct"
+          and pipeline._settle_type(["matching", "matching"], "matching")
+          == "matching"
+          and pipeline._settle_type(["inferential", "direct"], "matching")
+          == "inferential"
+          and pipeline._settle_type(["false_positive", "matching"],
+                                    "false_positive") == "false_positive"
+          and pipeline._settle_type(["false_positive", "matching"],
+                                    "matching") == "false_positive"
+          and pipeline._settle_type(["direct", "matching"], None) == "direct",
+          [pipeline._settle_type(["inferential", "matching"], "matching"),
+           pipeline._settle_type(["direct", "matching"], "matching"),
+           pipeline._settle_type(["matching", "matching"], "matching"),
+           pipeline._settle_type(["inferential", "direct"], "matching")])
+    check("consistent/matching aliases normalise to the matching type",
+          all(pipeline._norm_type(t) == "matching"
+              for t in ("matching", "consistent", "agreement",
+                        "no_conflict", "filtered"))
+          and pipeline._norm_type("imprecision") == "false_positive",
+          [pipeline._norm_type(t) for t in ("matching", "consistent",
+                                            "imprecision")])
+
+    # matching must be filtered out, never mixed into findings or dismissed
+    bucketed = pipeline._bucket([
+        mk("matching", 0, 1, "I signed it at 06:40",
+           "I signed the log at 06:40", "whether the log was signed", 44),
+        mk("false_positive", 0, 1, "about 06:55", "06:52",
+           "arrival time", 46),
+        mk("direct", 0, 1, "I never signed the gate log",
+           "I signed the gate log", "whether the log was signed", 73),
+    ])
+    check("matching is filtered out, separate from findings and false positives",
+          len(bucketed["findings"]) == 1
+          and bucketed["findings"][0]["type"] == "direct"
+          and len(bucketed["dismissed"]) == 1
+          and bucketed["dismissed"][0]["type"] == "false_positive"
+          and len(bucketed["filtered"]) == 1
+          and bucketed["filtered"][0]["type"] == "matching",
+          {k: [x["type"] for x in v] for k, v in bucketed.items()})
 
     mixed_facts = pipeline._dedupe([
         mk("false_positive", 0, 1, "Nobody else at that point.",

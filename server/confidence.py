@@ -17,21 +17,23 @@ It only refuses a label that the measured words disprove.
 Scoring rubric (clamped to [4, 97]):
 
   base (by classified type)  direct: 45   inferential: 37   false_positive: 42
+                             matching: 40
   negation asymmetry         exactly one side negates: +16
                              both sides negate: 0 (no asymmetry)
   conflicting times          clock times >60 min apart:
-                             +18 direct / +12 inferential (0 for false_positive)
+                             +18 direct / +12 inferential (0 for non-conflict)
   near-agreeing times        <=15 min apart: -14 hedged / -5 unhedged
                              guard-demoted: +10 (measured imprecision)
   near-agreeing quantities   <=25% relative difference: -14 / -5
   hedging                    any hedged text: -6
-                             hedged false_positive (agrees with dismissal): +12
+                             hedged non-conflict (agrees with dismissal): +12
   shared entities            a named subject appears in both texts: +8
   strong overlap             content-word Jaccard >= .30: +6
   absolutes                  "never / always / all night": +6
   weak-support check         direct with no negation, no numbers, thin
                              overlap: -10
-  suspicious dismissal       false_positive with an unhedged >60 min time gap: -15
+  suspicious dismissal       false_positive/matching with an unhedged >60 min
+                             time gap: -15
   grounded inference         inferential sharing a named subject: +4
 
 Scoring uses the model's verbatim quotes when they are grounded in the
@@ -79,6 +81,9 @@ NON_ANSWER_CUES = [
     "i have no memory", "i have no recollection",
 ]
 QUANTITY_HEDGE_CUES = ["around", "about", "some", "somewhere around"]
+# Caveats hedge a stated fact ("signed at half past two, would not swear to
+# the minute"); they are only a non-answer when nothing else is asserted.
+NON_ANSWER_CAVEATS = ["i would not swear", "i wouldn't swear"]
 ABSOLUTE_CUES = [
     "never", "always", "all night", "all day", "all evening", "definitely",
     "absolutely", "every single", "at any point", "the entire", "the whole",
@@ -104,11 +109,14 @@ COUNT_UNITS = {
     "calls": "count", "drinks": "count", "students": "count",
 }
 UNIT_RE = re.compile(
-    r"\b(\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|"
-    r"eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|"
-    r"nineteen|twenty|thirty|forty|fifty|dozen|couple|few|several)\s+"
+    r"\b(\d+(?:\.\d+)?|"
+    r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|"
+    r"thirty|forty|fifty)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|"
+    r"dozen|couple|few|several)\s+"
     r"(miles?|feet|mph|blocks?|minutes?|hours?|days?|weeks?|people|persons?|"
-    r"glasses?|drinks?|cups?|years?|months?|calls?|times?)\b", re.I)
+    r"glasses?|drinks?|cups?|years?|months?|calls?|times?|"
+    r"tablets?|pills?|capsules?|doses?)\b", re.I)
 TIME_HINT_RE = re.compile(
     r"\b(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])\.?m\.?\b", re.I)
 BARE_CLOCK_RE = re.compile(r"\b(\d{1,2}):(\d{2})(?::\d{2})?\b")
@@ -135,9 +143,12 @@ VERB_TIME_RE = re.compile(
 # "before three", "until 4", "by ten" are bounds, not point readings. A
 # fifteen-minute point-time tolerance must not turn a bound-versus-later-time
 # conflict into imprecision ("left before 3" vs "spoke to him at 3:15").
+# "past" is deliberately not in this list: "half past two" and "twenty past
+# eight" are point readings, not lower bounds. _is_bounded() separates the
+# two uses.
 TIME_BOUND_RE = re.compile(
     r"\b(before|after|until|till|by|no later than|not later than|"
-    r"at least|still|past|onwards?|onward)\b", re.I)
+    r"at least|onwards?|onward)\b", re.I)
 PROPER_RE = re.compile(r"\b([A-Z][a-z]{2,}(?:'s)?(?:\s+[A-Z][a-z]{2,})*)\b")
 
 NON_ENTITY = set("""
@@ -208,11 +219,23 @@ def _is_non_answer(text: str) -> bool:
 
     "I do not think I was there" is a hedged denial and deliberately does not
     count here; "I could not say" and "no comment" are non-answers.
+
+    A caveat inside a substantive answer is not a non-answer. "I signed it at
+    about half past two, though I would not swear to the exact minute" states
+    a fact and hedges it; treating it as silence hid the imprecision pair from
+    pairing entirely. Only an answer that is mostly refusal counts.
     """
     low = " " + (text or "").lower() + " "
     if "think" in low or "believe" in low:
         return False
-    return any(cue in low for cue in NON_ANSWER_CUES)
+    if any(c in low for c in NON_ANSWER_CUES if c not in NON_ANSWER_CAVEATS):
+        return True
+    caveat = next((c for c in NON_ANSWER_CAVEATS if c in low), None)
+    if caveat is None:
+        return False
+    rest = re.sub(r"[^a-z0-9]+", " ", low.replace(caveat, " "))
+    substance = [w for w in rest.split() if len(w) > 2]
+    return len(substance) < 5
 
 
 def is_question(text: str) -> bool:
@@ -236,6 +259,23 @@ def _denial_negations(text: str) -> list[str]:
     if _has_standalone_no(text):
         negs.append("no")
     return negs
+
+
+def _is_bounded(text: str) -> bool:
+    """True when a quoted time is a bound rather than a point reading.
+
+    "past" counts only when it is NOT the "past" of "half past two" or
+    "twenty past eight": those are exact clock times that the imprecision
+    tolerance is allowed to weigh.
+    """
+    if TIME_BOUND_RE.search(text or ""):
+        return True
+    for m in re.finditer(r"\bpast\b", text or "", re.I):
+        before = text[max(0, m.start() - 12):m.start()].lower()
+        if re.search(r"(quarter|half|minutes?|min|o'clock)\s*$", before):
+            continue
+        return True
+    return False
 
 
 def _quantity_hedges(text: str) -> list[str]:
@@ -398,7 +438,7 @@ def _parse_numbers(text: str) -> list[dict]:
         if raw.isdigit() or re.match(r"\d+\.\d+$", raw):
             val = float(raw)
         else:
-            val = float(WORD_NUMBERS.get(raw.lower(), 0))
+            val = float(_number_value(raw.lower()) or 0)
             if val == 0:
                 continue
         kind = DURATION_UNITS.get(unit, COUNT_UNITS.get(unit, "count"))
@@ -515,9 +555,75 @@ def _count_delta(sa: Signal, sb: Signal):
     return best
 
 
+TIME_WORDS = {
+    "quarter", "half", "past", "to", "o", "clock", "am", "pm",
+    "a", "m", "minutes", "minute", "hours", "hour", "just", "sharp",
+    "about", "around", "roughly", "approximately", "maybe", "some",
+    "o'clock", "midnight", "noon",
+}
+
+
+def _content_around_time(text: str) -> list[str]:
+    """Content words left once clock language is removed.
+
+    Used to tell a dispute that IS the time ("about half past two" against
+    "2:34") from a dispute that merely happens to contain a time ("I checked
+    on him at two" against "at two I was in the staff room"). Only the first
+    may be demoted to imprecision.
+    """
+    words = [w.replace("'s", "") for w in _tokens(text)]
+    return [w for w in words
+            if len(w) > 2 and w not in TIME_WORDS and not w.isdigit()]
+
+
+def _time_is_the_dispute(focused_a: str, focused_b: str) -> bool:
+    """Same event referred to on both sides, with the clock as the difference.
+
+    "arrived at 02:47" against "the team on scene at 02:50" is one event at
+    two times. "I checked on him at two" against "at two I was in the staff
+    room" is two different claims that happen to share a time, so the time
+    tolerance must not touch it.
+    """
+    ca, cb = _content_around_time(focused_a), _content_around_time(focused_b)
+    if min(len(ca), len(cb)) <= 1:
+        return True
+    return bool(set(ca) & set(cb))
+
+
+def _near_value_promotion(focused_a: str, focused_b: str, time_delta,
+                         time_pair, count_best,
+                         bounded: bool) -> dict | None:
+    """Correct `matching` to `false_positive` when the values nearly agree.
+
+    `matching` asserts the pair shares no fact. A pair whose own quotes give
+    the same clock time or the same count to within tolerance does share a
+    fact, so the honest label is imprecision. This never creates a conflict;
+    it only stops an imprecision pair from being filed as agreement.
+    """
+    if time_delta is not None and time_delta <= TIME_TOL_SMALL \
+            and not bounded and _time_is_the_dispute(focused_a, focused_b):
+        return {"from": "matching", "to": "false_positive",
+                "kind": "near_time", "time_delta": time_delta,
+                "time_pair": list(time_pair),
+                "reason": (f"Both statements give the same event at "
+                           f"{time_pair[0]} and {time_pair[1]}, "
+                           f"{time_delta} minutes apart - imprecision about "
+                           "one fact, not two different events.")}
+    if time_delta is None and count_best \
+            and count_best[0] <= COUNT_TOL_SMALL:
+        return {"from": "matching", "to": "false_positive",
+                "kind": "near_quantity",
+                "reason": (f"Both statements give the same quantity as "
+                           f"{count_best[1]} and {count_best[2]}, "
+                           f"{count_best[0]:.0%} apart - imprecision about "
+                           "one fact, not two different events.")}
+    return None
+
+
 def _materiality_override(llm_type: str, sa: Signal, sb: Signal,
                           time_delta, time_pair, count_best,
-                          bounded: bool = False) -> dict | None:
+                          bounded: bool = False,
+                          focused_a: str = "", focused_b: str = "") -> dict | None:
     """Demote a contradiction whose own quoted specifics nearly agree.
 
     Only symmetric, measured imprecision is demoted. A denial on one side
@@ -525,6 +631,9 @@ def _materiality_override(llm_type: str, sa: Signal, sb: Signal,
     left to the classifier. This is a veto, not a classifier: it can only
     turn direct/inferential into false_positive, never the reverse.
     """
+    if llm_type == "matching":
+        return _near_value_promotion(focused_a, focused_b, time_delta,
+                                     time_pair, count_best, bounded)
     if llm_type not in ("direct", "inferential"):
         return None
     if sa.question or sb.question:
@@ -545,6 +654,8 @@ def _materiality_override(llm_type: str, sa: Signal, sb: Signal,
     if time_delta is not None and time_delta <= TIME_TOL_SMALL:
         if bounded:
             return None
+        if not _time_is_the_dispute(focused_a, focused_b):
+            return None
         if count_best and count_best[0] > 0.5:
             return None
         reason = (f"Quoted specifics place the same event at {time_pair[0]} "
@@ -561,6 +672,32 @@ def _materiality_override(llm_type: str, sa: Signal, sb: Signal,
                   f"{COUNT_TOL_SMALL:.0%} tolerance for imprecision.")
         return {"from": llm_type, "to": "false_positive",
                 "kind": "near_quantity", "reason": reason}
+    return None
+
+
+def near_value_fact(text_a: str, text_b: str) -> str | None:
+    """Name the fact two statements share when only a near-miss value differs.
+
+    The pairing model skims and often omits exactly these pairs ("about half
+    past two" against "2:34 p.m."), so the pipeline supplements its output
+    with a deterministic sweep. Returning a fact string means "pair these two";
+    the classifier still decides false_positive vs matching vs conflict.
+    """
+    sa, sb = analyze_statement(text_a), analyze_statement(text_b)
+    if sa.non_answer or sb.non_answer or sa.question or sb.question:
+        return None
+
+    delta, pair = _time_delta_minutes(sa, sb)
+    if delta is not None and delta <= 15:
+        shared = set(_tokens(text_a)) & set(_tokens(text_b))
+        if any(len(w) > 3 for w in shared):
+            return (f"the time both statements give ({pair[0]} against "
+                    f"{pair[1]}, {delta} minutes apart)")
+
+    count = _count_delta(sa, sb)
+    if count and count[0] <= COUNT_TOL_SMALL:
+        return (f"the quantity both statements give ({count[1]} against "
+                f"{count[2]}, {count[0]:.0%} apart)")
     return None
 
 
@@ -587,14 +724,14 @@ def score_pair(text_a: str, text_b: str, llm_type: str,
 
     time_delta, time_pair = _time_delta_minutes(sa, sb)
     count_best = _count_delta(sa, sb)
-    bounded = bool(TIME_BOUND_RE.search(focused_a)
-                   or TIME_BOUND_RE.search(focused_b))
+    bounded = _is_bounded(focused_a) or _is_bounded(focused_b)
     guard = _materiality_override(llm_type, sa, sb, time_delta, time_pair,
-                                  count_best, bounded)
+                                  count_best, bounded, focused_a, focused_b)
     final_type = guard["to"] if guard else llm_type
     overridden = bool(guard)
 
-    base = {"direct": 45, "inferential": 37, "false_positive": 42}[final_type]
+    base = {"direct": 45, "inferential": 37, "false_positive": 42,
+            "matching": 40}[final_type]
     feats.append(Feature("base", f"Base for {final_type}", base,
                          "Prior by classification type; the measured "
                          "features below adjust it."))
@@ -669,7 +806,7 @@ def score_pair(text_a: str, text_b: str, llm_type: str,
             hedges_ev.append(f"session 1: \"{sa.hedges[0]}\"")
         if sb.hedges:
             hedges_ev.append(f"session 2: \"{sb.hedges[0]}\"")
-        if final_type == "false_positive":
+        if final_type in ("false_positive", "matching"):
             feats.append(Feature(
                 "hedging", "Hedged language", 12,
                 "; ".join(hedges_ev) + " - imprecision, not deception: "
@@ -716,7 +853,7 @@ def score_pair(text_a: str, text_b: str, llm_type: str,
             "coherence", "Weak support for 'direct'", -10,
             "No negation, no conflicting numbers, little word overlap - "
             "this reads more inferential than direct."))
-    if final_type == "false_positive" and not overridden \
+    if final_type in ("false_positive", "matching") and not overridden \
             and time_delta is not None and time_delta > TIME_TOL_CONFLICT \
             and not hedge_pair:
         feats.append(Feature(

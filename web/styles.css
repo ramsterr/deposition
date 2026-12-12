@@ -650,6 +650,11 @@ html, body { overflow-x: hidden; }
   border-color: rgba(30, 20, 10, .22);
   background: rgba(30, 20, 10, .045);
 }
+.type-chip.matching, .chip.matching {
+  color: var(--ink-4);
+  border-color: rgba(30, 20, 10, .14);
+  background: transparent;
+}
 .chip.ghost { color: var(--ink-4); border-color: var(--rule); background: transparent; }
 .chip.confirmed { color: var(--leather); border-color: rgba(76, 90, 56, .45); background: rgba(76, 90, 56, .1); }
 .chip.reviewed { color: var(--ink-3); border-color: var(--rule); background: var(--paper-2); }
@@ -922,6 +927,7 @@ input[type="range"]::-moz-range-thumb {
 .card.direct { --accent: var(--brass); }
 .card.inferential { --accent: var(--mahogany); }
 .card.falsepos { --accent: var(--ink-4); }
+.card.matching { --accent: var(--ink-4); opacity: .92; }
 .card { border-left-color: var(--accent, var(--rule)); }
 .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 .card.selected {
@@ -1150,6 +1156,7 @@ input[type="range"]::-moz-range-thumb {
 .trow.hl-direct { border-left-color: var(--brass); }
 .trow.hl-inferential { border-left-color: var(--mahogany); }
 .trow.hl-falsepos { border-left-color: var(--ink-4); }
+.trow.hl-matching { border-left-color: var(--rule); }
 .trow.selected {
   background: rgba(176, 138, 60, .3) !important;
   box-shadow: inset 0 0 0 1px rgba(30, 20, 10, .35);

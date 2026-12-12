@@ -23,14 +23,18 @@ import time
 from typing import Any, Callable
 
 from . import llm, logging_setup
-from .confidence import is_non_answer, is_question, score_pair
+from .confidence import (is_non_answer, is_question, near_value_fact,
+                         score_pair)
 from .parser import Transcript, question_for
 
 LLM_CONCURRENCY = int(os.environ.get("LLM_CONCURRENCY", "6"))
 PAIR_CHUNK = int(os.environ.get("PAIR_CHUNK", "48"))       # assertions per pairing window
 EXTRACT_CHUNK = int(os.environ.get("EXTRACT_CHUNK", "28"))  # witness turns per extraction call
 CLASSIFY_BATCH = int(os.environ.get("CLASSIFY_BATCH", "6"))  # candidates per classify call
+VERIFY_BATCH = int(os.environ.get("VERIFY_BATCH", "6"))    # candidates per verify call
+ADJUDICATE_BATCH = int(os.environ.get("ADJUDICATE_BATCH", "4"))  # disputes per adjudicate call
 MAX_CANDIDATES = int(os.environ.get("MAX_CANDIDATES", "96"))
+NEAR_VALUE_CAP = int(os.environ.get("NEAR_VALUE_CAP", "12"))
 PIPELINE_STRICT = os.environ.get("PIPELINE_STRICT", "1").strip().lower() \
     not in ("0", "false", "no", "off")
 
@@ -84,6 +88,10 @@ chronology, counts, identity, capability, or what happened.
 - Pair when both statements address the same issue: the same act, time,
   place, count, identity, or agency. Name that issue in "fact". If you
   cannot name any shared issue, do not return the pair.
+- Near-miss values belong on the list: two arrival times minutes apart, two
+  counts one or two apart, a rounded duration against an exact one. Do not
+  pre-judge those as imprecision - pair them, say the shared fact is the time
+  or count, and let the classifier label them false_positive.
 - Include agency conflicts even when both events could be true in some
   scenario: "I hit him" vs "he hit me"; "I stopped the pour" vs "the
   building officer stopped us"; "I signed the sheet" vs "no, verbal".
@@ -95,13 +103,12 @@ chronology, counts, identity, capability, or what happened.
   with a road-reopening time, or a general statement with a specific detail
   unless they assign incompatible values to the SAME fact.
 - Do NOT pair statements that simply repeat or agree with each other.
-
 Return ONLY a JSON array:
 [{{"a": "<id from A>", "b": "<id from B>", "why": "<one short clause>",
    "fact": "<the single fact both statements address>"}}]
 Return [] if there are no plausible conflicts."""
 
-CLASSIFY_RULES = """Classify each candidate as exactly one of:
+CLASSIFY_RULES = """Classify each candidate as exactly one of FOUR types:
 
 DIRECT - One statement explicitly affirms what the other explicitly denies,
 or assigns incompatible specifics to the SAME fact (e.g. "I was home all
@@ -115,14 +122,23 @@ until midnight working"; "I never met him before the accident" vs "he and I
 had coffee together for years"). The contradiction requires one step of
 reasoning, not just comparison.
 
-FALSE_POSITIVE - Not a real contradiction: imprecise or estimated language
-about the same event ("around 8" vs "8:05"; "maybe a dozen" vs "fifteen,
-maybe twenty"), consistent facts stated differently, memory phrasing, or
-statements about different events that merely sound similar.
+FALSE_POSITIVE - The pair looked like a contradiction but the difference is
+imprecision about the SAME event: estimated or hedged language ("around 8"
+vs "8:05"; "maybe a dozen" vs "fifteen, maybe twenty"), a rounded value
+against a precise one, or two accounts of the same moment that a human would
+reconcile. The witness is being human, not inconsistent.
+
+MATCHING - There is no conflict at all: the two statements agree, repeat, or
+corroborate each other, one elaborates the other consistently, or they are
+about different events/subjects that merely share a person, place, time or
+wording. Nothing a lawyer could use. This is the normal, matching case and
+is filtered out - it is NOT a false positive, because no contradiction was
+ever plausible.
 
 A question is not evidence. "No comment", "I could not say", "I do not
 recall", and "I would not swear to that" are refusals or memory failures,
-not denials of fact. Never classify one of those as DIRECT.
+not denials of fact. Never classify one of those as DIRECT; if they are the
+only thing linking a pair, the pair is MATCHING.
 
 Agency conflicts are DIRECT. "I hit him" against "he hit me", "I stopped
 the pour" against "the building officer stopped us", and "I signed the
@@ -142,15 +158,17 @@ Decide as a lawyer would: would this be usable at trial to impeach the
 witness? When torn between DIRECT and INFERENTIAL, choose INFERENTIAL.
 When in doubt between a real conflict and imprecision, ask whether the
 difference changes the material story - if not, it is FALSE_POSITIVE.
-NEVER output a numeric confidence, probability, or score.
+If there is no difference worth mentioning, it is MATCHING. NEVER output a
+numeric confidence, probability, or score.
 
 Answer the three verdict fields BEFORE choosing "type": name the shared
 fact, decide whether a realistic scenario lets both statements be true at
 once, and decide whether the incompatibility is visible on the face of the
 statements or takes a step of reasoning. The type must follow from your
-own verdicts, never contradict them: same fact + not both true + on the
-face = direct; same fact + not both true + needs a step = inferential;
-both true (or different events) = false_positive."""
+own verdicts, never contradict them: no shared fact or no difference =
+matching; same fact + not both true + on the face = direct; same fact + not
+both true + needs a step = inferential; same fact + both true only because
+of rounding or hedging = false_positive."""
 
 CLASSIFY_PROMPT = """You are classifying one candidate conflict between two sworn statements
 from the SAME witness, taken at different deposition sessions.
@@ -171,7 +189,7 @@ Return ONLY JSON:
 {{"same_fact": "yes"|"no",
   "both_true_possible": "yes"|"no",
   "visible_on_face": "yes"|"no",
-  "type": "direct"|"inferential"|"false_positive",
+  "type": "direct"|"inferential"|"false_positive"|"matching",
   "conflict_point": "<one sentence naming the fact in conflict>",
   "explanation": "<2-4 sentences, quoting the exact conflicting words>",
   "quote_a": "<short verbatim quote from the SESSION 1 answer>",
@@ -193,7 +211,7 @@ Return ONLY a JSON array with exactly one object per item, in item order:
    "same_fact": "yes"|"no",
    "both_true_possible": "yes"|"no",
    "visible_on_face": "yes"|"no",
-   "type": "direct"|"inferential"|"false_positive",
+   "type": "direct"|"inferential"|"false_positive"|"matching",
    "conflict_point": "<one sentence naming the fact in conflict>",
    "explanation": "<2-4 sentences, quoting the exact conflicting words>",
    "quote_a": "<short verbatim quote from the SESSION 1 answer>",
@@ -212,23 +230,12 @@ Shared fact: {fact}"""
 # explicit questions instead of "pick a label". Batch classification skims;
 # a question-first re-ask catches the two failure modes the logs showed:
 # imprecision promoted to a conflict, and a real conflict dismissed.
-VERIFY_PROMPT = """You are double-checking one proposed conflict between two sworn statements
-from the SAME witness, given at DIFFERENT deposition sessions. Answer the
-four questions in order, then give the final type. Judge only from the two
-full answers below.
-
-SESSION 1 ({name_a}) - under question: {q_a}
-Witness answered: "{a_text}"
-
-SESSION 2 ({name_b}) - under question: {q_b}
-Witness answered: "{b_text}"
-
-Candidate: "{claim_a}" vs "{claim_b}"
-Proposed shared fact: {fact}
+VERIFY_RULES = """Answer the four questions in order, then give the final type.
+Judge only from the two full answers in front of you.
 
 Q1 SAME FACT - Do both statements speak to the same fact (same act, time,
 place, count, or actor)? If they are about different events that merely
-sound alike, answer "no".
+sound alike, answer "no" - that pair is matching, filtered out.
 Q2 BOTH TRUE - Is there any realistic scenario in which BOTH statements
 are true at once? "Around 8" and "8:05" can both be true; "I left before
 three" and "I was still there at 3:30" cannot.
@@ -242,7 +249,12 @@ about 25%)?
 
 Rules:
 - A question, "no comment", "I do not recall", or "I could not say" is not
-  evidence and cannot support any type except false_positive.
+  evidence and cannot support a conflict; if it is the only link, the pair
+  is matching.
+- If the two statements agree, repeat, or consistently elaborate the same
+  account, the pair is matching - filtered out, not a false positive.
+- false_positive is reserved for a pair about the SAME event whose only
+  difference is rounding or hedging within ordinary recollection.
 - Agency conflicts ("I signed" vs "no, verbal"; "I hit him" vs "he hit me")
   are DIRECT when they assign incompatible actors to the same act.
 - A blanket absence claim ("nobody else") against a later account of a
@@ -250,12 +262,59 @@ Rules:
 - direct and inferential are both usable at trial; never stretch imprecision
   into a conflict, and never shrink a real conflict into imprecision.
 
+Choosing between the two non-conflict types: matching means the statements
+never conflicted (they agree, or they concern different events);
+false_positive means they describe the same event and differ only by an
+estimate. Do not send an agreeing pair to false_positive."""
+
+VERIFY_PROMPT = """You are double-checking one proposed conflict between two sworn statements
+from the SAME witness, given at DIFFERENT deposition sessions.
+
+SESSION 1 ({name_a}) - under question: {q_a}
+Witness answered: "{a_text}"
+
+SESSION 2 ({name_b}) - under question: {q_b}
+Witness answered: "{b_text}"
+
+Candidate: "{claim_a}" vs "{claim_b}"
+Proposed shared fact: {fact}
+
+{rules}
+
 Return ONLY JSON:
 {{"same_fact": "yes"|"no",
   "both_true_possible": "yes"|"no",
   "visible_on_face": "yes"|"no",
   "is_imprecision": "yes"|"no",
-  "type": "direct"|"inferential"|"false_positive"}}"""
+  "type": "direct"|"inferential"|"false_positive"|"matching"}}"""
+
+VERIFY_BATCH_PROMPT = """You are double-checking {n} proposed conflicts between sworn statements
+from the SAME witness, given at DIFFERENT deposition sessions. The candidates
+are independent: judge each one on its own evidence, only from the two full
+answers in its item.
+
+{rules}
+
+Below are the {n} candidates. For each item, SESSION 1 and SESSION 2 give
+the full question and answer the two assertions came from.
+
+{items}
+
+Return ONLY a JSON array with exactly one object per item, in item order:
+[{{"index": <item number, 1-{n}>,
+   "same_fact": "yes"|"no",
+   "both_true_possible": "yes"|"no",
+   "visible_on_face": "yes"|"no",
+   "is_imprecision": "yes"|"no",
+   "type": "direct"|"inferential"|"false_positive"|"matching"}}]"""
+
+VERIFY_ITEM_PROMPT = """ITEM {k}
+SESSION 1 ({name_a}) - under question: {q_a}
+Witness answered: "{a_text}"
+SESSION 2 ({name_b}) - under question: {q_b}
+Witness answered: "{b_text}"
+Candidate: "{claim_a}" vs "{claim_b}"
+Proposed shared fact: {fact}"""
 
 ADJUDICATE_PROMPT = """Two independent analyses of the same candidate conflict between sworn
 statements from ONE witness disagreed. You are the tie-breaker. Read the two
@@ -280,19 +339,63 @@ read the record correctly, give your own.
 
 Rules: a denial against an affirmation of the same fact is direct; an
 incompatibility that only appears when you connect the statements is
-inferential; estimates or hedges about the same event, and statements about
-different events, are false_positive. Never dismiss a real conflict because
-both statements could be true in some contrived scenario.
+inferential; estimates or hedges about the same event are false_positive;
+statements that agree, repeat, or concern different events are matching
+(no conflict at all). Never dismiss a real conflict because both statements
+could be true in some contrived scenario.
 
 Return ONLY JSON:
 {{"same_fact": "yes"|"no",
   "both_true_possible": "yes"|"no",
   "visible_on_face": "yes"|"no",
-  "type": "direct"|"inferential"|"false_positive",
+  "type": "direct"|"inferential"|"false_positive"|"matching",
   "conflict_point": "<one sentence naming the fact in conflict>",
   "explanation": "<2-4 sentences, quoting the exact conflicting words>",
   "quote_a": "<short verbatim quote from the SESSION 1 answer>",
-  "quote_b": "<short verbatim quote from the SESSION 2 answer>"}}"""
+   "quote_b": "<short verbatim quote from the SESSION 2 answer>"}}"""
+
+ADJUDICATE_BATCH_PROMPT = """Two independent analyses of {n} candidate conflicts between sworn
+statements from ONE witness disagreed. You are the tie-breaker for each. The
+candidates are independent: decide each one on its own evidence.
+
+Below are the {n} disputed candidates. For each item, SESSION 1 and SESSION 2
+give the full question and answer the two assertions came from, followed by
+both verdicts.
+
+{items}
+
+Decide the fact for yourself first: can both statements be true at once, and
+if not, is the contradiction on the face of the words or does it take a step
+of reasoning? Then pick the verdict that matches the facts. If neither pass
+read the record correctly, give your own.
+
+Rules: a denial against an affirmation of the same fact is direct; an
+incompatibility that only appears when you connect the statements is
+inferential; estimates or hedges about the same event are false_positive;
+statements that agree, repeat, or concern different events are matching
+(no conflict at all). Never dismiss a real conflict because both statements
+could be true in some contrived scenario.
+
+Return ONLY a JSON array with exactly one object per item, in item order:
+[{{"index": <item number, 1-{n}>,
+   "same_fact": "yes"|"no",
+   "both_true_possible": "yes"|"no",
+   "visible_on_face": "yes"|"no",
+   "type": "direct"|"inferential"|"false_positive"|"matching",
+   "conflict_point": "<one sentence naming the fact in conflict>",
+   "explanation": "<2-4 sentences, quoting the exact conflicting words>",
+   "quote_a": "<short verbatim quote from the SESSION 1 answer>",
+   "quote_b": "<short verbatim quote from the SESSION 2 answer>"}}]"""
+
+ADJUDICATE_ITEM_PROMPT = """ITEM {k}
+SESSION 1 ({name_a}) - under question: {q_a}
+Witness answered: "{a_text}"
+SESSION 2 ({name_b}) - under question: {q_b}
+Witness answered: "{b_text}"
+Candidate: "{claim_a}" vs "{claim_b}"
+Proposed shared fact: {fact}
+PASS 1 verdict: {verdict_a}
+PASS 2 verdict: {verdict_b}"""
 
 
 def _turn_ref(t: Transcript, seq: int) -> dict:
@@ -431,7 +534,13 @@ def _assertion_by_turn(assertions: dict, transcript_idx: int) -> list[dict]:
 async def _pair_candidates(transcripts: list[Transcript], assertions: dict,
                            progress: Callable, sem: asyncio.Semaphore,
                            stats: dict) -> list[dict]:
-    """Pass 2: cross-session candidate conflict pairs, exhaustive over windows."""
+    """Pass 2: cross-session candidate conflict pairs, exhaustive over windows.
+
+    One window per (session pair, chunk pair). A window that merged several
+    later sessions into one list was tried and reverted: screening recall
+    dropped (kestrel candidates 43 -> 23, planted conflicts never generated),
+    and an undetected conflict costs more than a pairing call.
+    """
     candidates: list[dict] = []
     seen: set[tuple[str, str]] = set()
     jobs = []
@@ -500,6 +609,13 @@ async def _pair_candidates(transcripts: list[Transcript], assertions: dict,
                 logger.debug("pairing ignored unknown pair %r/%r", a, b)
         progress(detail=f"{len(candidates)} candidate conflicts")
 
+    added = _near_value_candidates(assertions, seen)
+    if added:
+        stats["near_value_pairs"] = len(added)
+        logger.info("added %d near-value candidate pairs the pairing pass "
+                    "missed", len(added))
+        candidates.extend(added)
+
     if stats["llm_failures"] and PIPELINE_STRICT:
         raise RuntimeError(
             f"Cross-session pairing failed in {stats['llm_failures']} of "
@@ -507,6 +623,41 @@ async def _pair_candidates(transcripts: list[Transcript], assertions: dict,
             "check the backend and data/sworn.log, or set PIPELINE_STRICT=0 "
             "to allow partial output.")
     return candidates
+
+
+def _near_value_candidates(assertions: dict, seen: set[tuple[str, str]],
+                           cap: int | None = None) -> list[dict]:
+    """Deterministic sweep for near-miss times and quantities.
+
+    Model screening is inclusive but not exhaustive: a hedged time against a
+    precise one, or 20 tablets against 22, is often left off the list entirely,
+    so a real imprecision pair is never seen by the classifier. This pass pairs
+    cross-session assertions whose times are within 15 minutes or whose like
+    quantities are within 25%, skipping anything already paired, questions and
+    non-answers. The classifier still decides the verdict.
+    """
+    limit = NEAR_VALUE_CAP if cap is None else cap
+    ids = sorted(assertions)
+    added: list[dict] = []
+    for x, id_a in enumerate(ids):
+        a = assertions[id_a]
+        for id_b in ids[x + 1:]:
+            if len(added) >= limit:
+                return added
+            b = assertions[id_b]
+            if a["transcript"] == b["transcript"] or (id_a, id_b) in seen:
+                continue
+            if is_question(a["claim"]) or is_question(b["claim"]) \
+                    or is_non_answer(a["claim"]) \
+                    or is_non_answer(b["claim"]):
+                continue
+            fact = near_value_fact(a["claim"], b["claim"])
+            if not fact:
+                continue
+            seen.add((id_a, id_b))
+            added.append({"a": a, "b": b, "why": "rule: near-miss value",
+                          "fact": fact})
+    return added
 
 
 def _classify_contexts(candidates: list[dict],
@@ -542,6 +693,14 @@ _TYPE_ALIASES = {
     "false positive": "false_positive",
     "imprecision": "false_positive",
     "fp": "false_positive",
+    "matching": "matching",
+    "match": "matching",
+    "consistent": "matching",
+    "consistency": "matching",
+    "agreement": "matching",
+    "corroborating": "matching",
+    "no_conflict": "matching",
+    "filtered": "matching",
 }
 
 
@@ -684,40 +843,97 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
                   for f in out}
 
     # ---- Pass B: independent re-examination of EVERY candidate ----------
-    # A batch pass skims. Each candidate is re-asked singly with four
-    # explicit questions (same fact / both true / face vs inference /
-    # imprecision). Agreement between the passes is kept as-is; disagreement
-    # goes to a tie-breaker prompt that sees both verdicts. One pass can
-    # never be the sole authority for a label again.
+    # A batch pass skims. Each candidate is re-asked with four explicit
+    # questions (same fact / both true / face vs inference / imprecision),
+    # VERIFY_BATCH at a time; anything a batch call fails to return is
+    # re-run singly, so a batch failure can never silently lose a verdict.
+    # Agreement between the passes is kept as-is; disagreement goes to a
+    # tie-breaker prompt that sees both verdicts. One pass can never be the
+    # sole authority for a label again.
     if out:
         progress(detail="independent second pass over every candidate")
 
-        async def verify_one(i: int):
+        def _valid_verify(res: Any) -> bool:
+            return isinstance(res, dict) and bool(_norm_type(res.get("type")))
+
+        async def verify_batch(batch: list[int]) -> dict[int, dict]:
+            items = "\n\n".join(
+                VERIFY_ITEM_PROMPT.format(k=k, **ctxs[i])
+                for k, i in enumerate(batch, start=1))
+            prompt = VERIFY_BATCH_PROMPT.format(
+                n=len(batch), rules=VERIFY_RULES, items=items)
+            async with sem:
+                stats["calls"] += 1
+                try:
+                    res = await llm.ask_json(prompt, ANALYST_SYSTEM,
+                                             tier="primary")
+                except Exception as e:  # noqa: BLE001 - items retried singly
+                    stats["llm_failures"] += 1
+                    logger.error("verify batch failed items=%s: %s",
+                                 batch, e)
+                    return {}
+            if not isinstance(res, list):
+                stats["llm_failures"] += 1
+                logger.error("verify batch returned %s, not an array",
+                             type(res).__name__)
+                return {}
+            results: dict[int, dict] = {}
+            for item in res:
+                if not isinstance(item, dict) or not _valid_verify(item):
+                    continue
+                try:
+                    idx = int(item.get("index", -1))
+                except (TypeError, ValueError):
+                    continue
+                if 1 <= idx <= len(batch):
+                    results[batch[idx - 1]] = item
+            if not results and len(res) == len(batch):
+                # model ignored the index field but kept order - accept it
+                if all(_valid_verify(it) for it in res):
+                    results = {batch[k]: res[k] for k in range(len(batch))}
+            return results
+
+        async def verify_one(i: int) -> tuple[int, dict | None]:
             ctx = ctxs[i]
-            key = (ctx["assertion_a"], ctx["assertion_b"])
-            if key not in out_by_ids:
-                return key, None, None
             async with sem:
                 stats["calls"] += 1
                 try:
                     res = await llm.ask_json(
-                        VERIFY_PROMPT.format(**ctx), ANALYST_SYSTEM,
-                        tier="primary")
+                        VERIFY_PROMPT.format(rules=VERIFY_RULES, **ctx),
+                        ANALYST_SYSTEM, tier="primary")
                 except Exception as e:  # noqa: BLE001 - handled below
                     stats["llm_failures"] += 1
-                    logger.error("verify pass failed %s: %s",
+                    logger.error("verify item failed %s: %s",
                                  ctx["assertion_a"], e)
                     res = None
-            if isinstance(res, dict) and _norm_type(res.get("type")):
-                return key, _norm_type(res["type"]), res
-            logger.warning("verify pass unreadable for %s/%s; single-pass "
+            if not _valid_verify(res):
+                logger.warning("verify item unreadable for %s/%s; single-pass "
                            "verdict stands", ctx["assertion_a"],
                            ctx["assertion_b"])
-            return key, None, res
+                return i, None
+            return i, res
 
-        verify_results = await asyncio.gather(
-            *[verify_one(i) for i in range(total)])
-        pass_b = {key: (t, res) for key, t, res in verify_results}
+        to_verify = [i for i in range(total)
+                     if (ctxs[i]["assertion_a"], ctxs[i]["assertion_b"])
+                     in out_by_ids]
+        merged: dict[int, dict] = {}
+        for r in await asyncio.gather(
+                *[verify_batch(b)
+                  for b in _chunk(to_verify, VERIFY_BATCH)]):
+            merged.update(r)
+        missing = [i for i in to_verify if i not in merged]
+        if missing:
+            progress(detail=f"{len(missing)} of {len(to_verify)} candidates "
+                            "need individual verification")
+            for i, res in await asyncio.gather(
+                    *[verify_one(i) for i in missing]):
+                if res is not None:
+                    merged[i] = res
+        pass_b = {}
+        for i, res in merged.items():
+            ctx = ctxs[i]
+            pass_b[(ctx["assertion_a"], ctx["assertion_b"])] = (
+                _norm_type(res.get("type")), res)
 
         disagreements: list[tuple] = []
         for key, f in out_by_ids.items():
@@ -735,46 +951,37 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
                             f"{'s' if len(disagreements) != 1 else ''} "
                             "need adjudication")
 
-            async def adjudicate(item: tuple):
-                key, b_type, b_res = item
+            # a false-positive pass A and a conflict pass B (or the
+            # reverse) must never be settled by picking the softer
+            # label silently; the adjudicator decides on the record.
+            prepared = []
+            for d, (key, b_type, b_res) in enumerate(disagreements):
                 f = out_by_ids[key]
                 i = next(j for j, c in enumerate(ctxs)
                          if (c["assertion_a"], c["assertion_b"]) == key)
-                ctx = ctxs[i]
-                # a false-positive pass A and a conflict pass B (or the
-                # reverse) must never be settled by picking the softer
-                # label silently; the adjudicator decides on the record.
-                async with sem:
-                    stats["calls"] += 1
-                    try:
-                        res = await llm.ask_json(
-                            ADJUDICATE_PROMPT.format(
-                                verdict_a=json.dumps({
-                                    "type": f["type"],
-                                    "both_true_possible":
-                                        f.get("both_true_possible", ""),
-                                    "visible_on_face":
-                                        f.get("visible_on_face", "")}),
-                                verdict_b=json.dumps({
-                                    "type": b_type,
-                                    "same_fact":
-                                        (b_res or {}).get("same_fact", ""),
-                                    "both_true_possible":
-                                        (b_res or {}).get(
-                                            "both_true_possible", ""),
-                                    "visible_on_face":
-                                        (b_res or {}).get(
-                                            "visible_on_face", "")}),
-                                **ctx),
-                            ANALYST_SYSTEM, tier="primary")
-                    except Exception as e:  # noqa: BLE001 - fallback below
-                        stats["llm_failures"] += 1
-                        logger.error("adjudication failed %s: %s",
-                                     f["assertion_ids"], e)
-                        res = None
+                prepared.append({
+                    "d": d, "f": f, "ctx": ctxs[i], "b_type": b_type,
+                    "verdict_a": json.dumps({
+                        "type": f["type"],
+                        "both_true_possible":
+                            f.get("both_true_possible", ""),
+                        "visible_on_face":
+                            f.get("visible_on_face", "")}),
+                    "verdict_b": json.dumps({
+                        "type": b_type,
+                        "same_fact":
+                            (b_res or {}).get("same_fact", ""),
+                        "both_true_possible":
+                            (b_res or {}).get("both_true_possible", ""),
+                        "visible_on_face":
+                            (b_res or {}).get("visible_on_face", "")})})
+
+            def resolve(p: dict, res: Any) -> None:
+                f, b_type, ctx = p["f"], p["b_type"], p["ctx"]
                 if _valid_classification(res):
                     fresh = _assemble_finding(res, ctx)
-                    new_type = fresh["type"]
+                    new_type = _settle_type([f["type"], b_type],
+                                            fresh["type"])
                 else:
                     new_type = _conservative_type([f["type"], b_type])
                     fresh = None
@@ -793,114 +1000,79 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
                 f["type"] = f["model_type"] = new_type
                 f["type_reviewed"] = True
 
-            await asyncio.gather(*[adjudicate(d) for d in disagreements])
-    # ---- Pass B: independent re-examination of EVERY candidate ----------
-    # A batch pass skims. Each candidate is re-asked singly with four
-    # explicit questions (same fact / both true / face vs inference /
-    # imprecision). Agreement between the passes is kept as-is; disagreement
-    # goes to a tie-breaker prompt that sees both verdicts. One pass can
-    # never be the sole authority for a label again.
-    if out:
-        progress(detail="independent second pass over every candidate")
-
-        async def verify_one(i: int):
-            ctx = ctxs[i]
-            async with sem:
-                stats["calls"] += 1
-                try:
-                    res = await llm.ask_json(
-                        VERIFY_PROMPT.format(**ctx), ANALYST_SYSTEM,
-                        tier="primary")
-                except Exception as e:  # noqa: BLE001 - handled below
+            async def adjudicate_batch(batch: list[dict]) -> dict[int, dict]:
+                items = "\n\n".join(
+                    ADJUDICATE_ITEM_PROMPT.format(
+                        k=k, verdict_a=p["verdict_a"],
+                        verdict_b=p["verdict_b"], **p["ctx"])
+                    for k, p in enumerate(batch, start=1))
+                prompt = ADJUDICATE_BATCH_PROMPT.format(
+                    n=len(batch), items=items)
+                async with sem:
+                    stats["calls"] += 1
+                    try:
+                        res = await llm.ask_json(prompt, ANALYST_SYSTEM,
+                                                 tier="primary")
+                    except Exception as e:  # noqa: BLE001 - retried singly
+                        stats["llm_failures"] += 1
+                        logger.error(
+                            "adjudicate batch failed %s: %s",
+                            [p["f"]["assertion_ids"] for p in batch], e)
+                        return {}
+                if not isinstance(res, list):
                     stats["llm_failures"] += 1
-                    logger.error("verify pass failed %s: %s",
-                                 ctx["assertion_a"], e)
-                    res = None
-            if isinstance(res, dict) and _norm_type(res.get("type")):
-                return i, _norm_type(res["type"]), res
-            logger.warning("verify pass unreadable for %s/%s; single-pass "
-                           "verdict stands", ctx["assertion_a"],
-                           ctx["assertion_b"])
-            return i, None, res
+                    logger.error("adjudicate batch returned %s, not an array",
+                                 type(res).__name__)
+                    return {}
+                results: dict[int, dict] = {}
+                for item in res:
+                    if not isinstance(item, dict) \
+                            or not _valid_classification(item):
+                        continue
+                    try:
+                        idx = int(item.get("index", -1))
+                    except (TypeError, ValueError):
+                        continue
+                    if 1 <= idx <= len(batch):
+                        results[batch[idx - 1]["d"]] = item
+                if not results and len(res) == len(batch):
+                    # model ignored the index field but kept order - accept it
+                    if all(_valid_classification(it) for it in res):
+                        results = {batch[k]["d"]: res[k]
+                                   for k in range(len(batch))}
+                return results
 
-        verify_results = await asyncio.gather(
-            *[verify_one(i) for i in range(total)])
-        pass_b = {i: (t, res) for i, t, res in verify_results}
-
-        disagreements: list[int] = []
-        for idx, f in enumerate(list(out)):
-            b_type, b_res = pass_b.get(idx, (None, None))
-            if b_type is None or b_type == f["type"]:
-                f["verified_type"] = f["type"]
-                continue
-            disagreements.append(idx)
-            logger.warning(
-                "classification disagreement on %s: pass A=%s pass B=%s. "
-                "A=%r B=%r", f["assertion_ids"], f["type"], b_type,
-                f["quote_a"], f["quote_b"])
-        if disagreements:
-            progress(detail=f"{len(disagreements)} of {total} candidate"
-                            f"{'s' if len(disagreements) != 1 else ''} "
-                            "need adjudication")
-
-            async def adjudicate(idx: int):
-                f = out[idx]
-                b_type, b_res = pass_b[idx]
-                ctx = ctxs[idx]
-                # a false-positive pass A and a conflict pass B (or the
-                # reverse) must never be settled by picking the softer
-                # label silently; the adjudicator decides on the record.
+            async def adjudicate_one(p: dict) -> tuple[dict, dict | None]:
                 async with sem:
                     stats["calls"] += 1
                     try:
                         res = await llm.ask_json(
                             ADJUDICATE_PROMPT.format(
-                                verdict_a=json.dumps({
-                                    "type": f["type"],
-                                    "both_true_possible":
-                                        f.get("both_true_possible", ""),
-                                    "visible_on_face":
-                                        f.get("visible_on_face", "")}),
-                                verdict_b=json.dumps({
-                                    "type": b_type,
-                                    "same_fact":
-                                        (b_res or {}).get("same_fact", ""),
-                                    "both_true_possible":
-                                        (b_res or {}).get(
-                                            "both_true_possible", ""),
-                                    "visible_on_face":
-                                        (b_res or {}).get(
-                                            "visible_on_face", "")}),
-                                **ctx),
+                                verdict_a=p["verdict_a"],
+                                verdict_b=p["verdict_b"], **p["ctx"]),
                             ANALYST_SYSTEM, tier="primary")
                     except Exception as e:  # noqa: BLE001 - fallback below
                         stats["llm_failures"] += 1
                         logger.error("adjudication failed %s: %s",
-                                     f["assertion_ids"], e)
-                        res = None
-                if _valid_classification(res):
-                    fresh = _assemble_finding(res, ctx)
-                    new_type = fresh["type"]
-                else:
-                    new_type = _conservative_type([f["type"], b_type])
-                    fresh = None
-                    logger.warning(
-                        "adjudication unreadable; conservative fallback %s "
-                        "for %s", new_type, f["assertion_ids"])
-                logger.warning(
-                    "adjudicated %s vs %s -> %s. A=%r B=%r",
-                    f["type"], b_type, new_type,
-                    f["quote_a"], f["quote_b"])
-                if fresh is not None and new_type != f["type"]:
-                    f["conflict_point"] = fresh["conflict_point"]
-                    f["explanation"] = fresh["explanation"]
-                    f["quote_a"] = fresh["quote_a"]
-                    f["quote_b"] = fresh["quote_b"]
-                f["type"] = f["model_type"] = new_type
-                f["type_reviewed"] = True
+                                     p["f"]["assertion_ids"], e)
+                        return p, None
+                return p, res
 
-            await asyncio.gather(*[adjudicate(i) for i in disagreements])
-
+            results: dict[int, dict] = {}
+            for r in await asyncio.gather(
+                    *[adjudicate_batch(b)
+                      for b in _chunk(prepared, ADJUDICATE_BATCH)]):
+                results.update(r)
+            missing = [p for p in prepared if p["d"] not in results]
+            if missing:
+                progress(detail=f"{len(missing)} of {len(disagreements)} "
+                                "disagreements need individual adjudication")
+                for p, res in await asyncio.gather(
+                        *[adjudicate_one(p) for p in missing]):
+                    if res is not None:
+                        results[p["d"]] = res
+            for p in prepared:
+                resolve(p, results.get(p["d"]))
 
     if counter["skipped"] and PIPELINE_STRICT:
         raise RuntimeError(
@@ -921,7 +1093,8 @@ def _dedupe(findings: list[dict]) -> list[dict]:
     assertion text instead, keep the strongest label, and preserve every
     source citation on the surviving card.
     """
-    severity = {"direct": 2, "inferential": 1, "false_positive": 0}
+    severity = {"direct": 2, "inferential": 1, "false_positive": 0,
+                "matching": -1}
 
     def norm(text: str) -> str:
         return re.sub(r"[^a-z0-9:]+", " ", (text or "").lower()).strip()
@@ -1047,19 +1220,45 @@ def _dispute_context(f: dict, transcripts: list[Transcript]) -> dict:
     }
 
 
+def _settle_type(seen: list[str], adjudicated: str | None) -> str:
+    """Final type after adjudication, with dismissal made impossible.
+
+    `matching` means the pair shares no fact at all. If either independent
+    pass asserted a conflict, one adjudicator saying "no shared fact" must
+    not erase it: the disagreement is settled between the conflict types by
+    the conservative fallback. Measured failure this prevents - an
+    inferential conflict ("only learned at end of shift" against a 15:40 call
+    reporting the overflow) disappearing because the tie-breaker chose
+    matching.
+    """
+    if adjudicated is None:
+        return _conservative_type(seen)
+    if adjudicated == "matching" and any(t in ("direct", "inferential")
+                                         for t in seen):
+        return _conservative_type(seen)
+    if adjudicated == "matching" and "false_positive" in seen:
+        return "false_positive"
+    return adjudicated
+
+
 def _conservative_type(types: list[str]) -> str:
     """Fallback when a disputed pair cannot be re-classified.
 
-    A conflict typed false_positive somewhere and direct/inferential
+    A conflict typed false_positive/matching somewhere and direct/inferential
     elsewhere stays a conflict (never dismiss a real conflict); a
-    direct/inferential disagreement falls to inferential, the type that
-    does not overstate what is visible on the face of the statements.
+    direct/inferential disagreement falls to inferential, the type that does
+    not overstate what is visible on the face of the statements. Between the
+    two non-conflict types, false_positive is kept because it records that the
+    pair at least described the same event.
     """
-    s = set(types) - {"false_positive"}
+    s = set(types) - {"false_positive", "matching"}
     if len(s) == 2:
         return "inferential"
-    return "direct" if "direct" in s else (
-        "inferential" if "inferential" in s else "false_positive")
+    if "direct" in s:
+        return "direct"
+    if "inferential" in s:
+        return "inferential"
+    return "false_positive"
 
 
 async def _reclassify_disputes(findings: list[dict],
@@ -1124,6 +1323,27 @@ async def _reclassify_disputes(findings: list[dict],
         f["type_reviewed"] = True
 
     await asyncio.gather(*[one(f) for f in disputed])
+
+
+def _bucket(classified: list[dict]) -> dict[str, list[dict]]:
+    """Split scored findings into the three audiences a lawyer needs.
+
+    findings  - direct/inferential conflicts, ranked by score.
+    dismissed - false positives: the pair described the same event and the
+                only difference was imprecision.
+    filtered  - matching: the statements agree, repeat, or concern different
+                events. No contradiction was ever plausible; this is normal,
+                not a false positive, and it is kept out of the lawyer's way.
+    """
+    def ranked(types: tuple[str, ...]) -> list[dict]:
+        return sorted((f for f in classified if f["type"] in types),
+                      key=lambda f: -f["score"])
+
+    return {
+        "findings": ranked(("direct", "inferential")),
+        "dismissed": ranked(("false_positive",)),
+        "filtered": ranked(("matching",)),
+    }
 
 
 def _cap_candidates(candidates: list[dict], cap: int) -> list[dict]:
@@ -1238,12 +1458,10 @@ async def run_analysis(transcripts: list[Transcript],
     progress("verify", "Re-verifying disputed classifications")
     await _reclassify_disputes(classified, transcripts, progress, sem, stats)
 
-    findings = sorted(
-        (f for f in classified if f["type"] != "false_positive"),
-        key=lambda f: -f["score"])
-    dismissed = sorted(
-        (f for f in classified if f["type"] == "false_positive"),
-        key=lambda f: -f["score"])
+    buckets = _bucket(classified)
+    findings = buckets["findings"]
+    dismissed = buckets["dismissed"]
+    filtered = buckets["filtered"]
 
     llm_after = llm.call_stats()
     elapsed = round(time.time() - t0, 1)
@@ -1259,6 +1477,7 @@ async def run_analysis(transcripts: list[Transcript],
         "sessions": len(transcripts),
         "findings": len(findings),
         "dismissed": len(dismissed),
+        "filtered": len(filtered),
         "overrides": overrides,
         "elapsed_s": elapsed,
         "strict": PIPELINE_STRICT,
@@ -1269,5 +1488,6 @@ async def run_analysis(transcripts: list[Transcript],
     return {
         "findings": findings,
         "dismissed": dismissed,
+        "filtered": filtered,
         "stats": summary,
     }
