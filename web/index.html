@@ -4,35 +4,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sworn — Deposition Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111214'/%3E%3Ctext x='16' y='23' font-family='-apple-system,Segoe UI,sans-serif' font-size='18' font-weight='700' fill='%23fff' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2324160B'/%3E%3Cpath d='M16 7v18M9 12h14M9 12l-3 7a3.5 3.5 0 0 0 7 0zM23 12l-3 7a3.5 3.5 0 0 0 7 0z' fill='none' stroke='%23D6B463' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
 
-<header class="topbar">
-  <div class="topbar-left">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">S</span>
-      <div class="brand-text">
-        <span class="brand-name">Sworn</span>
-        <span class="brand-sub">Deposition review</span>
-      </div>
-    </div>
+<header class="site-head">
+  <a class="brand" href="#">
+    <span class="brand-word">Sworn</span>
+    <span class="brand-rule" aria-hidden="true"></span>
+    <span class="brand-sub">Deposition review</span>
+  </a>
+
+  <nav class="site-nav" aria-label="Primary">
+    <a class="nav-link is-current" href="#" data-nav="review">Review</a>
+    <a class="nav-link" href="#" data-nav="library">Library</a>
+    <a class="nav-link" href="#" data-nav="method">Method</a>
+  </nav>
+
+  <div class="head-tools">
+    <button id="backendBadge" class="status-pill status-btn" aria-haspopup="dialog"
+            title="Choose backend, credentials and models">
+      <span class="dot"></span><span id="backendText">…</span>
+      <span class="pill-caret" aria-hidden="true">▾</span>
+    </button>
+    <span id="sessionCount" class="status-pill quiet hidden"></span>
+
     <div id="matterBlock" class="matter hidden">
-      <span class="matter-label">Matter</span>
       <button id="matterBtn" class="matter-btn" aria-haspopup="dialog">
+        <span class="matter-label">Matter</span>
         <span id="matterTitle">—</span>
         <span id="matterMeta" class="matter-meta"></span>
         <span class="caret" aria-hidden="true">▾</span>
       </button>
     </div>
-  </div>
-  <div class="topbar-right">
-    <span id="backendBadge" class="pill"><span class="dot"></span><span id="backendText">…</span></span>
-    <span id="sessionCount" class="pill gray hidden"></span>
-    <button id="btnSessions" class="btn small ghost">Sessions</button>
-    <button id="btnNew" class="btn small ghost hidden">New analysis</button>
-    <button id="btnExport" class="btn small dark hidden">Export</button>
+
+    <button id="btnSessions" class="btn btn-quiet">Sessions</button>
+    <button id="btnNew" class="btn btn-quiet hidden">New review</button>
+    <button id="btnExport" class="btn btn-solid hidden">Export</button>
   </div>
 </header>
 
@@ -40,50 +52,159 @@
   <div class="drawer">
     <div class="drawer-head">
       <div>
-        <h3>Stored sessions</h3>
-        <p class="drawer-sub">Every completed analysis, saved on this machine.</p>
+        <p class="kicker">Library</p>
+        <h3 class="drawer-title">Stored reviews</h3>
+        <p class="drawer-sub">Every analysis completed on this machine, kept until you delete it.</p>
       </div>
-      <button id="btnCloseSessions" class="icon-btn" aria-label="Close">×</button>
+      <button id="btnCloseSessions" class="icon-btn" aria-label="Close library">×</button>
     </div>
     <div id="sessionsList" class="sessions-list"></div>
-    <p id="sessionsEmpty" class="drawer-empty hidden">No stored sessions yet — run an analysis and it will appear here.</p>
+    <p id="sessionsEmpty" class="drawer-empty hidden">No reviews yet. Complete an analysis and it will be filed here.</p>
+  </div>
+</div>
+
+<div id="settingsOverlay" class="overlay hidden" role="dialog" aria-modal="true"
+     aria-label="Backend and model settings">
+  <div class="drawer drawer-settings">
+    <div class="drawer-head">
+      <div>
+        <p class="kicker">Configuration</p>
+        <h3 class="drawer-title">Backend &amp; models</h3>
+        <p class="drawer-sub">Choose how Sworn reaches a model, enter a key, and set the model used for each pass. Applies to the next analysis.</p>
+      </div>
+      <button id="btnCloseSettings" class="icon-btn" aria-label="Close settings">×</button>
+    </div>
+
+    <form id="settingsForm" class="settings-form" novalidate>
+      <fieldset class="settings-block">
+        <legend class="settings-label">Backend</legend>
+        <div id="backendOptions" class="opt-list"></div>
+      </fieldset>
+
+      <div class="settings-block">
+        <p class="settings-label">Credentials</p>
+        <div id="credFields" class="cred-fields"></div>
+      </div>
+
+      <div class="settings-block">
+        <div class="settings-label-row">
+          <p class="settings-label">Models <span id="modelTarget" class="settings-target"></span></p>
+          <button type="button" id="btnModels" class="link">Refresh list</button>
+        </div>
+        <div class="model-grid">
+          <label class="field">
+            <span class="field-label">Classification <em>primary</em></span>
+            <input id="modelPrimary" list="modelList" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field">
+            <span class="field-label">Screening <em>fast</em></span>
+            <input id="modelFast" list="modelList" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <datalist id="modelList"></datalist>
+        <p id="modelNote" class="settings-hint"></p>
+      </div>
+
+      <div class="settings-foot">
+        <button type="submit" id="btnSaveSettings" class="btn btn-solid">Save settings</button>
+        <button type="button" id="btnTest" class="btn btn-quiet">Save &amp; test</button>
+        <span id="testResult" class="test-result" role="status" aria-live="polite"></span>
+      </div>
+      <p class="settings-note">Keys are kept in <span class="mono">data/settings.json</span> with owner-only permissions, never logged, and sent only to the provider you select.</p>
+    </form>
   </div>
 </div>
 
 <main>
 
-  <!-- ============ UPLOAD ============ -->
-  <section id="viewUpload" class="upload-view">
-    <div class="upload-grid">
-      <div class="upload-copy">
-        <p class="eyebrow">Deposition review</p>
-        <h1>Catch the story when it changes.</h1>
-        <p class="lede">Upload two or more sworn transcripts from the same witness.
-        Sworn re-examines every statement across sessions, separates real conflicts
-        from imprecision, and scores each finding with logic you can audit.</p>
-        <div class="legend">
-          <div class="legend-item">
-            <span class="chip direct">Direct</span>
-            <p><strong>One answer negates the other.</strong> “I was home all night”
-            vs. “I stepped out around 7.”</p>
-          </div>
-          <div class="legend-item">
-            <span class="chip inferential">Inferential</span>
-            <p><strong>Fine apart — impossible together.</strong> “I went to sleep
-            at 10” vs. “I was up until midnight.”</p>
-          </div>
-          <div class="legend-item">
-            <span class="chip falsepos">Imprecision</span>
-            <p><strong>Kept out of your way.</strong> “Around 8” vs. “8:05” is a
-            human witness, not a liar.</p>
-          </div>
-        </div>
-        <p class="fine-print">Transcripts never leave this machine. Analysis runs
-        locally through your Claude Code login; every confidence number is computed
-        by an auditable rule engine — never by the model.</p>
-      </div>
+  <!-- ============================ UPLOAD ============================ -->
+  <section id="viewUpload" class="view view-upload">
 
-      <div class="upload-panel">
+    <div class="hero">
+      <figure class="plate">
+        <div class="plate-frame">
+          <svg class="scales" viewBox="0 0 420 480" role="img"
+               aria-label="The scales of justice, engraved">
+            <defs>
+              <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse"
+                       patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="1"/>
+              </pattern>
+            </defs>
+
+            <circle class="halo-fill" cx="210" cy="208" r="170" fill="url(#hatch)"/>
+            <circle class="halo-line" cx="210" cy="208" r="170" fill="none"/>
+            <circle class="halo-line" cx="210" cy="208" r="146" fill="none" stroke-dasharray="1 7"/>
+
+            <g class="ink" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <!-- plinth -->
+              <path d="M138 428 h144 a4 4 0 0 1 4 4 v6 a4 4 0 0 1-4 4 h-144 a4 4 0 0 1-4-4 v-6 a4 4 0 0 1 4-4z" fill="url(#hatch)"/>
+              <path d="M156 412 h108 a4 4 0 0 1 4 4 v6 a4 4 0 0 1-4 4 h-108 a4 4 0 0 1-4-4 v-6 a4 4 0 0 1 4-4z"/>
+              <path d="M178 396 h64 a4 4 0 0 1 4 4 v6 a4 4 0 0 1-4 4 h-64 a4 4 0 0 1-4-4 v-6 a4 4 0 0 1 4-4z" fill="url(#hatch)"/>
+
+              <!-- column -->
+              <path d="M203 392 V170 M217 392 V170"/>
+              <path d="M203 392 q7 4 14 0" />
+              <path d="M199 176 h22 l-3 -10 h-16 z" fill="url(#hatch)"/>
+
+              <!-- beam, gently arced -->
+              <path d="M88 158 Q210 136 332 158" stroke-width="4"/>
+              <path d="M88 158 q-6 0 -6 5 M332 158 q6 0 6 5" stroke-width="3"/>
+
+              <!-- fulcrum -->
+              <path d="M210 150 l-12 -14 l12 -12 l12 12 z" fill="#B08A3C" stroke="none"/>
+              <circle cx="210" cy="136" r="4.5" fill="#8E3B22" stroke="none"/>
+
+              <!-- chains + pans, left -->
+              <path d="M94 160 L64 268 M94 160 L124 268" stroke-width="2.2"/>
+              <path d="M52 268 q42 34 84 0" fill="#B08A3C" fill-opacity=".28"/>
+              <path d="M58 272 q36 26 72 0" stroke-width="2"/>
+              <circle cx="94" cy="160" r="4" fill="#1E140A" stroke="none"/>
+
+              <!-- chains + pans, right -->
+              <path d="M326 160 L296 268 M326 160 L356 268" stroke-width="2.2"/>
+              <path d="M284 268 q42 34 84 0" fill="#8E3B22" fill-opacity=".24"/>
+              <path d="M290 272 q36 26 72 0" stroke-width="2"/>
+              <circle cx="326" cy="160" r="4" fill="#1E140A" stroke="none"/>
+            </g>
+
+            <g class="scribble">
+              <path d="M116 96 q18 -16 36 -4" />
+              <path d="M286 92 q16 -14 32 -2" />
+              <circle cx="210" cy="70" r="2.4" fill="currentColor"/>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="plate-caption">Fig. 1 — <em>Sessions in balance</em></figcaption>
+      </figure>
+
+      <div class="hero-copy">
+        <p class="kicker"><span class="kicker-mark" aria-hidden="true"></span>Cross-session deposition review</p>
+        <h1 class="display">The record<br>does not forget.</h1>
+        <p class="lede">Two or more sworn transcripts from one witness. Sworn reads every answer
+        against every other session, isolates the statements that cannot both be true, and keeps
+        honest imprecision out of your way.</p>
+
+        <div class="note">
+          <span class="note-num">Note 01</span>
+          <p>Every confidence figure is computed by a deterministic rule engine you can audit
+          point by point. The model reads the record; the arithmetic decides what survives.</p>
+        </div>
+
+        <div class="hero-actions">
+          <button id="btnSample" class="btn btn-solid lg">Load a sample matter</button>
+          <a class="btn btn-quiet" href="#intake">Add transcripts <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div id="intake" class="intake">
+      <div class="panel intake-panel">
+        <div class="panel-head">
+          <p class="kicker">Intake</p>
+          <h2 class="panel-title">Begin a review</h2>
+        </div>
+
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Add deposition transcripts">
           <svg class="dz-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 16V4m0 0l-4 4m4-4l4 4" fill="none" stroke="currentColor"
@@ -91,77 +212,119 @@
             <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none"
                   stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
           </svg>
-          <p class="dz-title">Drop <strong>.txt</strong> transcripts here</p>
-          <p class="dz-sub">or <span class="dz-browse">browse files</span> — two or more, one per session.<br>
-          Q./A., Q:/A:, speaker labels or plain prose all parse.</p>
+          <p class="dz-title">Drop <strong>.txt</strong> transcripts</p>
+          <p class="dz-sub">or <span class="dz-browse">browse files</span> — one per session, two or more.
+          Q./A., Q:/A:, speaker labels and plain prose all parse.</p>
         </div>
         <input id="fileInput" type="file" accept=".txt,.text" multiple hidden>
+
         <ol id="fileList" class="file-list" aria-label="Queued transcripts"></ol>
-        <label class="matter-input">
-          <span>Matter / witness <em>optional</em></span>
-          <input id="matterInput" type="text" placeholder="e.g. Marcus Webb" maxlength="120">
+
+        <label class="field">
+          <span class="field-label">Matter or witness <em>optional</em></span>
+          <input id="matterInput" type="text" placeholder="e.g. Northgate Works — A. Petrov" maxlength="120">
         </label>
-        <div class="upload-actions">
-          <button id="btnSample" class="btn ghost">Load sample case</button>
-          <button id="btnAnalyze" class="btn dark" disabled>Analyze contradictions</button>
+
+        <div class="intake-actions">
+          <p class="fine">Transcripts never leave this machine.</p>
+          <button id="btnAnalyze" class="btn btn-solid lg" disabled>Analyze contradictions</button>
         </div>
         <p id="uploadError" class="form-error" hidden></p>
       </div>
+
+      <aside class="panel legend-panel">
+        <div class="panel-head">
+          <p class="kicker">Reading the findings</p>
+          <h2 class="panel-title">Three verdicts</h2>
+        </div>
+        <ul class="legend">
+          <li>
+            <span class="type-chip direct">Direct</span>
+            <p><strong>One answer negates the other.</strong> “I was home all night” against
+            “I stepped out around seven.”</p>
+          </li>
+          <li>
+            <span class="type-chip inferential">Inferential</span>
+            <p><strong>Fine apart; impossible together.</strong> “Asleep by ten” against
+            “I was awake until midnight.”</p>
+          </li>
+          <li>
+            <span class="type-chip dismiss">Imprecision</span>
+            <p><strong>Set aside, not held against the witness.</strong> “Around eight” against
+            “eight-oh-five” is memory, not perjury.</p>
+          </li>
+        </ul>
+        <div class="method-note" id="method">
+          <p class="kicker">Method</p>
+          <p>Every answer is extracted as an assertion, every cross-session pair examined exactly
+          once, every candidate argued by the model — then scored by rules you can open and read.</p>
+        </div>
+      </aside>
     </div>
   </section>
 
-  <!-- ============ PROGRESS ============ -->
-  <section id="viewProgress" class="progress-view hidden">
+  <!-- ============================ PROGRESS ============================ -->
+  <section id="viewProgress" class="view view-progress hidden">
     <div class="progress-card">
-      <p class="eyebrow">Review pipeline</p>
-      <h2 id="progressTitle">Examining testimony…</h2>
-      <p class="progress-sub" id="progressSub">Statements from the same witness,
-      compared across every session you uploaded.</p>
-      <ol id="stageList" class="stage-list"></ol>
-      <div class="progress-note">
+      <p class="kicker">Review pipeline</p>
+      <h2 id="progressTitle" class="progress-title">Reading the record…</h2>
+      <p id="progressSub" class="progress-sub">Each witness statement is read against every other
+      session you supplied. Nothing is sampled; nothing is skipped.</p>
+      <ol id="stageList" class="stages" aria-live="polite"></ol>
+      <div class="progress-clock">
         <span class="spinner" aria-hidden="true"></span>
-        <span id="progressElapsed"></span>
+        <span id="progressElapsed" class="mono">…</span>
       </div>
     </div>
   </section>
 
-  <!-- ============ RESULTS ============ -->
-  <section id="viewResults" class="results hidden">
-    <div id="sessionStrip" class="session-strip"></div>
+  <!-- ============================ RESULTS ============================ -->
+  <section id="viewResults" class="view view-results hidden">
+
+    <div class="strip-wrap">
+      <div id="sessionStrip" class="strip"></div>
+    </div>
 
     <div class="workspace">
-      <div class="left-col">
-        <div class="left-toolbar">
-          <div id="filterTabs" class="tabs" role="tablist" aria-label="Finding filters"></div>
-          <label class="conf-slider">
-            <span>Confidence ≥</span>
+      <div class="col-findings">
+        <div class="toolbar">
+          <div id="filterTabs" class="seg" role="tablist" aria-label="Finding filters"></div>
+          <label class="conf">
+            <span class="conf-label">Confidence ≥</span>
             <input id="confRange" type="range" min="0" max="100" step="1" value="0"
                    aria-label="Minimum confidence">
-            <span id="confVal" class="mono">0.00</span>
+            <span id="confVal" class="conf-val mono">0.00</span>
           </label>
+          <button id="btnOpenPanes" class="btn btn-quiet xs panes-toggle">Transcripts</button>
         </div>
-        <div id="pipelineBanner" class="pipeline-banner"></div>
-        <div id="findingList" class="finding-list"></div>
-        <div id="emptyResults" class="empty-results hidden"></div>
+
+        <p id="pipelineBanner" class="banner"></p>
+
+        <div id="findingList" class="cards"></div>
+        <div id="emptyResults" class="empty hidden"></div>
       </div>
 
-      <div class="right-col">
-        <div class="pane-head">
-          <span class="caps">Transcripts</span>
-          <span class="muted">Citations refer to line numbers in the source transcript.</span>
-          <button id="btnPanesToggle" class="btn small ghost panes-toggle">Show transcripts</button>
+      <div class="col-panes">
+        <div class="panes-head">
+          <span class="kicker">Transcripts</span>
+          <span class="panes-hint">Line numbers cite the source · answers on the same subject share a tint</span>
+          <div class="panes-tools">
+            <button id="btnSync" class="btn btn-quiet xs" aria-pressed="true">Sync scroll</button>
+            <button id="btnPanesToggle" class="btn btn-quiet xs panes-toggle">Hide transcripts</button>
+            <button id="btnClosePanes" class="icon-btn panes-close" aria-label="Close transcripts">×</button>
+          </div>
         </div>
         <div id="panes" class="panes"></div>
       </div>
     </div>
 
-    <div class="status-bar">
+    <footer class="statusbar">
       <span id="statusLeft" class="mono"></span>
       <span class="status-right">
         <span id="statusReview"></span>
         <button id="btnAudit" class="link mono">Audit JSON</button>
       </span>
-    </div>
+    </footer>
   </section>
 </main>
 
