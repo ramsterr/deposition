@@ -1,6 +1,8 @@
 /* Sworn — deposition review workspace. Vanilla JS, no build step. */
 "use strict";
 
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
@@ -83,7 +85,8 @@ function stripDate(iso) {
 
 function displayName(name) {
   const s = String(name || "").replace(/[_\-]+/g, " ").replace(/\s+/g, " ").trim();
-  return s ? s[0].toUpperCase() + s.slice(1) : s;
+  const cleaned = s.replace(/\s*—\s*\d+ sessions$/i, "");
+  return cleaned ? cleaned[0].toUpperCase() + cleaned.slice(1) : cleaned;
 }
 
 /* ------------------------------ state ------------------------------ */
@@ -95,6 +98,8 @@ const state = {
   threshold: 0,
   selectedKey: null,
   panesOpen: false,
+  syncScroll: true,
+  topics: new Map(),    // "transcript|seq" -> {word, tint}
 };
 
 const TYPE_LABEL = { direct: "Direct", inferential: "Inferential",
@@ -105,25 +110,96 @@ const TYPE_CLASS = { direct: "direct", inferential: "inferential",
 const findingKey = (f) =>
   `${f.session_a.transcript}|${f.session_a.seq}|${f.session_b.transcript}|${f.session_b.seq}|${f.type}`;
 
+/* ------------------------- topic tint index ------------------------- */
+const STOP = new Set(("the a an and or but if of to in on at for with by from as is was were be " +
+  "been being are am do does did have has had i you he she it we they me him her us them my your " +
+  "his its our their this that these those there here what which who whom whose when where why how " +
+  "not no nor so than then too very can could will would shall should may might must about into " +
+  "over under again further once all any both each few more most other some such only own same " +
+  "sir ma am madam mr mrs ms question answer think know mean well just like said say says going " +
+  "went got get really quite right yes yeah okay ok um uh hey thing things something going").split(" "));
+
+function words(text) {
+  return String(text || "").toLowerCase().match(/[a-z][a-z'-]{2,}/g) || [];
+}
+
+function fpHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+function buildTopicIndex(transcripts) {
+  const df = new Map();
+  for (const tr of transcripts || []) {
+    for (const turn of tr.turns || []) {
+      if (turn.role !== "answer") continue;
+      const seen = new Set();
+      for (const w of words(turn.text)) {
+        if (STOP.has(w) || w.length < 4 || seen.has(w)) continue;
+        seen.add(w);
+        df.set(w, (df.get(w) || 0) + 1);
+      }
+    }
+  }
+  const topics = new Map();
+  for (const tr of transcripts || []) {
+    for (const turn of tr.turns || []) {
+      if (turn.role !== "answer") continue;
+      let best = null, bestDf = 0;
+      for (const w of new Set(words(turn.text))) {
+        if (STOP.has(w) || w.length < 4) continue;
+        const n = df.get(w) || 0;
+        if (n < 2) continue;
+        if (n > bestDf || (n === bestDf && best && w.length > best.length)) {
+          best = w; bestDf = n;
+        }
+      }
+      if (best) topics.set(`${tr.name}|${turn.seq}`,
+        { word: best, tint: (fpHash(best) % 8) + 1 });
+    }
+  }
+  return topics;
+}
+
 /* ------------------------------ toast ------------------------------ */
 let toastTimer = null;
 function toast(msg, ms = 3200) {
   const el = $("#toast");
   el.textContent = msg;
   el.hidden = false;
+  el.style.animation = "none";
+  void el.offsetWidth;
+  el.style.animation = "";
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
 
 /* ------------------------------ views ------------------------------ */
 function show(view) {
-  $("#viewUpload").classList.toggle("hidden", view !== "upload");
-  $("#viewProgress").classList.toggle("hidden", view !== "progress");
-  $("#viewResults").classList.toggle("hidden", view !== "results");
+  const map = { upload: "#viewUpload", progress: "#viewProgress", results: "#viewResults" };
+  for (const [key, sel] of Object.entries(map)) {
+    const el = $(sel);
+    const on = key === view;
+    el.classList.toggle("hidden", !on);
+    if (on) {
+      el.classList.remove("is-entering");
+      void el.offsetWidth;
+      el.classList.add("is-entering");
+      setTimeout(() => el.classList.remove("is-entering"), 340);
+    }
+  }
   const inResults = view === "results";
+  requestAnimationFrame(() => window.scrollTo(0, 0));
   $("#matterBlock").classList.toggle("hidden", !inResults);
   $("#btnNew").classList.toggle("hidden", view === "upload");
   $("#btnExport").classList.toggle("hidden", !inResults);
+  $$(".nav-link").forEach((a) => {
+    const nav = a.dataset.nav;
+    const current = (nav === "review" && view !== "results") ||
+                    (nav === "library" && false);
+    a.classList.toggle("is-current", current);
+  });
 }
 
 function updateHeader() {
@@ -132,8 +208,6 @@ function updateHeader() {
   $("#matterTitle").textContent = s.title || "Untitled matter";
   const n = (s.transcripts || []).length;
   $("#matterMeta").textContent = `— ${n} session${n === 1 ? "" : "s"}`;
-  $("#sessionCount").textContent = `${n} session${n === 1 ? "" : "s"}`;
-  $("#sessionCount").classList.remove("hidden");
 }
 
 /* ------------------------------ health ------------------------------ */
@@ -142,9 +216,9 @@ async function checkHealth() {
   try {
     const r = await fetch("/api/health");
     const j = await r.json();
-    $("#backendText").textContent = j.ok ? j.backend : "No LLM backend";
+    $("#backendText").textContent = j.ok ? j.backend : "No model backend";
     badge.classList.toggle("err", !j.ok);
-    badge.title = j.ok ? "LLM backend for classification" :
+    badge.title = j.ok ? "Model backend used for classification" :
       "Run `claude` login or set ANTHROPIC_API_KEY";
   } catch {
     $("#backendText").textContent = "Server unreachable";
@@ -169,7 +243,7 @@ async function addFiles(fileList) {
   const files = [...fileList];
   if (!files.length) return;
   for (const f of files) {
-    if (!/\.(txt|text)$/i.test(f.name)) { toast(`${f.name}: only .txt files are supported`); continue; }
+    if (!/\.(txt|text)$/i.test(f.name)) { toast(`${f.name} — only .txt transcripts are accepted`); continue; }
     const text = await f.text();
     if (!text.trim()) { toast(`${f.name} is empty`); continue; }
     state.files = state.files.filter((x) => x.name !== f.name);
@@ -182,10 +256,10 @@ function renderFileList() {
   const ol = $("#fileList");
   ol.innerHTML = state.files.map((f, i) => `
     <li>
-      <span class="fi-num">${i + 1}</span>
+      <span class="fi-num">${String(i + 1).padStart(2, "0")}</span>
       <span class="fi-name" title="${esc(f.name)}">${esc(f.name)}</span>
       <span class="fi-size">${(new Blob([f.text]).size / 1024).toFixed(0)} KB</span>
-      <label class="fi-date-wrap" title="Deposition date (detected, editable)">
+      <label class="fi-date-wrap" title="Deposition date — detected, editable">
         <span>Date</span>
         <input type="date" class="fi-date" data-i="${i}" value="${esc(f.date || "")}">
       </label>
@@ -211,15 +285,16 @@ $("#btnSample").addEventListener("click", async () => {
       date: detectDateJS(f.text, f.name) }));
     $("#matterInput").value = "Dana Whitfield";
     renderFileList();
-    toast("Sample case loaded — two sessions of Dana Whitfield's deposition");
-  } catch { toast("Could not load the sample files"); }
+    toast("Sample matter loaded — two sessions, Dana Whitfield");
+    document.getElementById("intake")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch { toast("The sample matter could not be loaded"); }
   btn.disabled = false;
 });
 
 $("#btnAnalyze").addEventListener("click", async () => {
   if (state.files.length < 2) return;
   const btn = $("#btnAnalyze");
-  btn.disabled = true; btn.textContent = "Submitting…";
+  btn.disabled = true; btn.textContent = "Filing…";
   try {
     const r = await fetch("/api/analyze", {
       method: "POST",
@@ -241,7 +316,7 @@ $("#btnAnalyze").addEventListener("click", async () => {
   } catch (e) {
     $("#uploadError").textContent = e.message;
     $("#uploadError").hidden = false;
-    toast("Could not submit: " + e.message, 6000);
+    toast("Could not file the review: " + e.message, 6000);
   } finally {
     btn.disabled = false; btn.textContent = "Analyze contradictions";
   }
@@ -258,19 +333,19 @@ async function pollJob(jobId) {
   renderStages([], "");
   const t0 = Date.now();
   const timer = setInterval(() => {
-    $("#progressElapsed").textContent = `Running for ${Math.round((Date.now() - t0) / 1000)}s`;
+    $("#progressElapsed").textContent = `${Math.round((Date.now() - t0) / 1000)}s elapsed`;
   }, 1000);
 
   while (true) {
     let job;
     try {
       const r = await fetch(`/api/job/${jobId}`);
-      if (!r.ok) throw new Error(`Job ${jobId} not found`);
+      if (!r.ok) throw new Error(`Review ${jobId} not found`);
       job = await r.json();
     } catch (e) {
       clearInterval(timer);
       activeJob = null;
-      toast("Lost contact with the analysis: " + e.message);
+      toast("Contact with the review was lost: " + e.message);
       location.hash = "";
       return;
     }
@@ -284,7 +359,7 @@ async function pollJob(jobId) {
     if (job.status === "error") {
       clearInterval(timer);
       activeJob = null;
-      toast("Analysis failed — " + job.error, 8000);
+      toast("The review failed — " + job.error, 8000);
       location.hash = "";
       return;
     }
@@ -293,31 +368,22 @@ async function pollJob(jobId) {
 }
 
 function renderStages(stages, status) {
-  $("#stageList").innerHTML = stages.map((s) => {
-    const icon = s.status === "done" ? "✓" : s.status === "error" ? "!" :
-      s.status === "active" ? "" : "·";
-    return `<li class="${s.status}">
-      <span class="stage-icon">${icon}</span>
+  $("#stageList").innerHTML = stages.map((s) => `
+    <li class="${s.status}">
       <span class="stage-label">${esc(s.label)}</span>
       <span class="stage-detail">${esc(s.detail || "")}</span>
-    </li>`;
-  }).join("");
+    </li>`).join("");
   $("#progressTitle").textContent =
-    status === "done" ? "Analysis complete" : "Examining testimony…";
+    status === "done" ? "The record has been read." :
+    status === "error" ? "The review could not finish." : "Reading the record…";
 }
 
 /* ------------------------------ routing ------------------------------ */
 async function route() {
   const h = location.hash;
   let m;
-  if ((m = h.match(/^#session=([a-z0-9]+)$/))) {
-    await loadSession(m[1]);
-    return;
-  }
-  if ((m = h.match(/^#job=([a-z0-9]+)$/))) {
-    await pollJob(m[1]);
-    return;
-  }
+  if ((m = h.match(/^#session=([a-z0-9]+)$/))) { await loadSession(m[1]); return; }
+  if ((m = h.match(/^#job=([a-z0-9]+)$/))) { await pollJob(m[1]); return; }
   show("upload");
 }
 
@@ -332,6 +398,7 @@ async function loadSession(id) {
     state.tab = "actionable";
     state.threshold = 0;
     state.selectedKey = null;
+    state.topics = buildTopicIndex(session.transcripts || []);
     $("#confRange").value = "0";
     $("#confVal").textContent = "0.00";
     renderResults();
@@ -339,7 +406,7 @@ async function loadSession(id) {
     show("results");
     document.title = `${session.title || "Review"} — Sworn`;
   } catch (e) {
-    toast("Could not open that session: " + e.message);
+    toast("That review could not be opened: " + e.message);
     location.hash = "";
   }
 }
@@ -361,12 +428,11 @@ function renderStrip() {
     const letter = String.fromCharCode(65 + i);
     const meta = tr.mode === "narrative"
       ? `${answers} statements · narrative`
-      : `${answers} Q/A · line-cited`;
-    return `<div class="session-card">
-      <span class="sc-date">${stripDate(tr.date)}</span>
+      : `${answers} answers · line-cited`;
+    return `<div class="session-card" title="${esc(tr.name)}">
       <span class="sc-badge">${letter}</span>
-      <div class="sc-title">Session ${String(i + 1).padStart(2, "0")}${
-        tr.date ? ` · ${tr.date}` : ""}</div>
+      <span class="sc-date">${stripDate(tr.date)}</span>
+      <div class="sc-title">Session ${String(i + 1).padStart(2, "0")}</div>
       <div class="sc-meta">${meta}</div>
     </div>`;
   }).join("");
@@ -382,7 +448,7 @@ function renderTabs() {
     ["actionable", "Actionable", actionable],
     ["direct", "Direct", findings.filter((f) => f.type === "direct").length],
     ["inferential", "Inferential", findings.filter((f) => f.type === "inferential").length],
-    ["false_positive", "False positives", dismissed.length],
+    ["false_positive", "Imprecision", dismissed.length],
   ];
   $("#filterTabs").innerHTML = tabs.map(([key, label, n]) =>
     `<button class="tab ${state.tab === key ? "active" : ""}" data-tab="${key}"
@@ -399,10 +465,9 @@ function renderBanner() {
   const findings = (state.session.result.findings || []).length;
   const dismissed = (state.session.result.dismissed || []).length;
   $("#pipelineBanner").innerHTML =
-    `<b>Review pipeline:</b> ${st.assertions ?? "—"} claims read · ` +
-    `${st.candidates ?? "—"} candidate conflicts · ` +
-    `${findings + dismissed} classified findings · ` +
-    `${dismissed} dismissed as imprecision` +
+    `<b>How this was read:</b> ${st.assertions ?? "—"} assertions indexed · ` +
+    `${st.candidates ?? "—"} candidate pairs examined · ` +
+    `${findings + dismissed} classified · ${dismissed} set aside as imprecision` +
     (st.llm_calls ? ` · ${st.llm_calls} model passes in ${st.elapsed_s}s` : "");
 }
 
@@ -462,15 +527,15 @@ function cardHTML(f, engine) {
   const reviewChip = review === "confirm"
     ? `<span class="chip confirmed">Confirmed</span>`
     : review === "dismiss"
-      ? `<span class="chip reviewed">Dismissed by you</span>` : "";
+      ? `<span class="chip reviewed">Set aside by you</span>` : "";
   const actions = engine
-    ? `<span class="muted" style="font-size:11.5px">Dismissed as imprecision — not actionable</span>
+    ? `<span class="muted" style="font-size:11.5px">Set aside as imprecision — not actionable</span>
        <span class="spacer"></span>
        <button class="link" data-act="why">Why?</button>`
     : `<button class="btn tiny ${review === "confirm" ? "confirmed" : ""}" data-act="confirm">
          ${review === "confirm" ? "Confirmed ✓" : "Confirm"}</button>
        <button class="btn tiny ghost" data-act="dismiss">
-         ${review === "dismiss" ? "Undo dismiss" : "Dismiss"}</button>
+         ${review === "dismiss" ? "Undo" : "Set aside"}</button>
        <span class="spacer"></span>
        <button class="link" data-act="show">Show in transcripts</button>
        <button class="link" data-act="why">Why?</button>`;
@@ -480,7 +545,7 @@ function cardHTML(f, engine) {
       <span class="chip ghost">${rankOf(f)}</span>
       ${reviewChip}
       <span class="spacer"></span>
-      <span class="ring" title="Confidence in this classification (rule engine, 0–97)">${ringSVG(f.score)}</span>
+      <span class="ring" title="Confidence in this classification — rule engine, 0–97">${ringSVG(f.score)}</span>
     </div>
     <h3 class="card-title">${esc(f.conflict_point || "Conflicting statements")}</h3>
     <div class="quote-rows">
@@ -516,9 +581,9 @@ function renderCards() {
   empty.classList.toggle("hidden", list.length > 0);
   if (!list.length) {
     empty.textContent = state.threshold > 0
-      ? `No findings at or above confidence ${(state.threshold / 100).toFixed(2)}. Lower the slider to see more.`
+      ? `Nothing at confidence ${(state.threshold / 100).toFixed(2)} or above. Bring the threshold down to see more.`
       : state.tab === "actionable"
-        ? "No actionable contradictions — the witness's story held together across sessions."
+        ? "No actionable contradictions. The witness's account held together across sessions."
         : "Nothing in this category.";
   }
   bindCards();
@@ -570,9 +635,9 @@ async function review(f, decision) {
     state.session.reviews = j.reviews || {};
     renderTabs(); renderCards(); renderStatus();
     toast(decision === "confirm" ? "Finding confirmed" :
-          decision === "dismiss" ? "Finding dismissed" : "Review cleared");
+          decision === "dismiss" ? "Finding set aside" : "Review cleared");
   } catch (e) {
-    toast("Could not save review: " + e.message);
+    toast("The review could not be saved: " + e.message);
   }
 }
 
@@ -628,16 +693,18 @@ function renderPanes() {
   const t = state.session.transcripts || [];
   const hl = highlightMap();
   $("#panes").innerHTML = t.map((tr, ti) => {
-    const answers = (tr.turns || []).filter((x) => x.role === "answer").length;
     const rows = (tr.turns || []).map((turn) => {
       if (turn.role !== "question" && turn.role !== "answer") return "";
       const hit = hl[`${tr.name}|${turn.seq}`];
       const cls = hit ? `hl-${hit.type}${hit.selected ? " selected" : ""}` : "";
+      const topic = turn.role === "answer" ? state.topics.get(`${tr.name}|${turn.seq}`) : null;
+      const tintAttr = topic ? ` data-tint="${topic.tint}" style="--tint-rgb: var(--t${topic.tint})"
+        title="Subject: ${esc(topic.word)}"` : "";
       const link = hit
         ? `<button class="t-link" data-key="${esc(hit.key)}">${hit.selected ? "selected" : "finding"}</button>`
         : "";
       return `<div class="trow role-${turn.role} ${cls}" id="row-${ti}-${turn.seq}"
-        data-key="${hit ? esc(hit.key) : ""}" title="${esc(turn.speaker)}">
+        data-key="${hit ? esc(hit.key) : ""}"${tintAttr}>
         <span class="t-line">${turn.line_start}</span>
         <span class="t-spk">${turn.role === "question" ? "Q" : "A"}</span>
         <span class="t-text">${esc(turn.text)}${link}</span>
@@ -645,9 +712,8 @@ function renderPanes() {
     }).join("");
     return `<div class="pane">
       <div class="pane-header">
-        <span class="ph-title">${esc(displayName(tr.name))}</span>
-        <span class="muted">${tr.date ? fmtDate(tr.date) : ""}</span>
-        <span class="ph-meta mono">${answers} ${tr.mode === "narrative" ? "stmts" : "Q/A"}</span>
+        <span class="ph-title">Session ${String(ti + 1).padStart(2, "0")}</span>
+        <span class="muted">${tr.date ? fmtDate(tr.date) : "undated"}</span>
       </div>
       <div class="pane-body">${rows}</div>
     </div>`;
@@ -664,15 +730,45 @@ function renderPanes() {
     e.stopPropagation();
     selectFinding(b.dataset.key, "pane");
   }));
+  bindSync();
 }
 
 function openPanes(open) {
   state.panesOpen = open;
-  $(".right-col").classList.toggle("open", open);
+  $(".col-panes").classList.toggle("open", open);
   $("#btnPanesToggle").textContent = open ? "Hide transcripts" : "Show transcripts";
 }
 
 $("#btnPanesToggle").addEventListener("click", () => openPanes(!state.panesOpen));
+$("#btnOpenPanes").addEventListener("click", () => openPanes(true));
+$("#btnClosePanes").addEventListener("click", () => openPanes(false));
+
+/* --------------------------- synchronized panes --------------------------- */
+let syncing = false;
+function bindSync() {
+  const bodies = $$("#panes .pane-body");
+  for (const body of bodies) {
+    body.addEventListener("scroll", () => {
+      if (!state.syncScroll || syncing) return;
+      syncing = true;
+      const max = body.scrollHeight - body.clientHeight;
+      const ratio = max > 0 ? body.scrollTop / max : 0;
+      for (const other of bodies) {
+        if (other === body) continue;
+        const omax = other.scrollHeight - other.clientHeight;
+        other.scrollTop = omax * ratio;
+      }
+      requestAnimationFrame(() => { syncing = false; });
+    }, { passive: true });
+  }
+}
+
+$("#btnSync").addEventListener("click", (e) => {
+  state.syncScroll = !state.syncScroll;
+  e.currentTarget.setAttribute("aria-pressed", String(state.syncScroll));
+  e.currentTarget.classList.toggle("is-on", state.syncScroll);
+  toast(state.syncScroll ? "Panes synchronized" : "Panes move independently", 1800);
+});
 
 /* ------------------------------ status bar ------------------------------ */
 function renderStatus() {
@@ -690,17 +786,17 @@ function renderStatus() {
   const uncontested = Math.max(0, statements - cited.size);
   $("#statusLeft").textContent =
     `${statements} Q/A · ${st.assertions ?? 0} assertions · ${uncontested} uncontested · ` +
-    `${findings.length + dismissed.length} findings · ${uncontested ? "citations" : ""}`.replace(/ · citations$/, "");
+    `${findings.length + dismissed.length} findings`;
 
   const actionable = findings.filter((f) => reviews[findingKey(f)] !== "dismiss");
   const pending = actionable.filter((f) => !reviews[findingKey(f)]).length;
   const confirmed = actionable.filter((f) => reviews[findingKey(f)] === "confirm").length;
   $("#statusReview").textContent = pending
-    ? `${pending} pending review`
+    ? `${pending} pending${confirmed ? ` · ${confirmed} confirmed` : ""}`
     : confirmed ? `all verified · ${confirmed} confirmed` : "no findings reviewed";
 }
 
-/* ------------------------------ sessions drawer ------------------------------ */
+/* --------------------------- sessions drawer --------------------------- */
 async function openSessions() {
   $("#sessionsOverlay").classList.remove("hidden");
   try {
@@ -709,7 +805,7 @@ async function openSessions() {
     renderSessions(j.sessions || []);
   } catch {
     renderSessions([]);
-    toast("Could not load stored sessions");
+    toast("Stored reviews could not be loaded");
   }
 }
 
@@ -720,9 +816,9 @@ function renderSessions(sessions) {
     return `<div class="session-row">
       <button class="sr-main" data-open="${esc(s.id)}">
         <span class="sr-title">${esc(s.title || "Untitled matter")}</span>
-        <span class="sr-meta">${dates} · ${s.sessions} session${s.sessions === 1 ? "" : "s"} · ${s.findings} findings${s.dismissed ? ` + ${s.dismissed} dismissed` : ""}${s.confirmed ? ` · ${s.confirmed} confirmed` : ""}</span>
+        <span class="sr-meta">${dates} · ${s.sessions} session${s.sessions === 1 ? "" : "s"} · ${s.findings} findings${s.dismissed ? ` + ${s.dismissed} imprecision` : ""}${s.confirmed ? ` · ${s.confirmed} confirmed` : ""}</span>
       </button>
-      <button class="icon-btn sr-delete" data-del="${esc(s.id)}" title="Delete session">×</button>
+      <button class="icon-btn sr-delete" data-del="${esc(s.id)}" title="Delete review">×</button>
     </div>`;
   }).join("");
   $$(".sr-main").forEach((b) => b.addEventListener("click", () => {
@@ -738,7 +834,7 @@ function renderSessions(sessions) {
       if (!r.ok) throw new Error(`Server returned ${r.status}`);
       if (state.session && state.session.id === b.dataset.del) location.hash = "";
       await shadowRefreshSessions();
-      toast("Session deleted");
+      toast("Review deleted");
     } catch (e) { toast("Could not delete: " + e.message); }
   }));
 }
@@ -759,6 +855,27 @@ $("#btnCloseSessions").addEventListener("click", closeSessions);
 $("#sessionsOverlay").addEventListener("click", (e) => {
   if (e.target === $("#sessionsOverlay")) closeSessions();
 });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#sessionsOverlay").classList.contains("hidden")) closeSessions();
+});
+
+/* ------------------------------ navigation ------------------------------ */
+$$(".nav-link").forEach((a) => a.addEventListener("click", (e) => {
+  e.preventDefault();
+  const nav = a.dataset.nav;
+  if (nav === "library") return openSessions();
+  if (nav === "method") {
+    if (state.session) {
+      location.hash = "";
+      setTimeout(() => document.getElementById("method")?.scrollIntoView({ behavior: "smooth" }), 60);
+    } else {
+      document.getElementById("method")?.scrollIntoView({ behavior: "smooth" });
+    }
+    return;
+  }
+  location.hash = "";
+}));
+$(".brand").addEventListener("click", (e) => { e.preventDefault(); location.hash = ""; });
 
 /* ------------------------------ toolbar ------------------------------ */
 $("#confRange").addEventListener("input", (e) => {
@@ -771,6 +888,7 @@ $("#btnNew").addEventListener("click", () => {
   state.files = [];
   state.session = null;
   state.panesOpen = false;
+  state.topics = new Map();
   $("#matterInput").value = "";
   renderFileList();
   openPanes(false);
@@ -797,8 +915,10 @@ function exportAudit() {
   a.download = `sworn-${s.id}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
+  toast("Audit file downloaded");
 }
 
 /* ------------------------------ boot ------------------------------ */
+$("#btnSync").classList.add("is-on");
 checkHealth();
 route();
