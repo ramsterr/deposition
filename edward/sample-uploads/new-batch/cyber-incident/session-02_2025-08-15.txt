@@ -1,0 +1,6 @@
+Letter to the regulator.
+
+On the night of 27 February our analyst identified an intrusion. The affected laptop was
+isolated the following morning at about ten, once the team was in. Passwords for the account
+were reset that night as a precaution. The user confirmed by telephone at half seven that she
+had been travelling abroad.

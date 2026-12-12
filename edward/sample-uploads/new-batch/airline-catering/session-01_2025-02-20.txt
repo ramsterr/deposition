@@ -1,0 +1,7 @@
+From: R. Hale <r.hale@gatecater.example>
+To: Ops <ops@gatecater.example>
+Subject: flight 447 loading
+
+The galley carts for flight 447 were loaded by my team at 04:40 on 12 February. There were six
+carts, all sealed and tagged. I supervised the load myself from the apron. The aircraft door
+closed at 05:10 and I signed the load sheet at that point. No items were removed after sealing.

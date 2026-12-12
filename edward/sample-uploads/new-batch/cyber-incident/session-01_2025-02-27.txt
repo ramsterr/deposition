@@ -1,0 +1,6 @@
+INCIDENT LOG — ENTRY 14
+
+At 02:13 the on-call analyst reported a login from an unfamiliar country. I isolated the
+affected laptop remotely at 02:20. I did not reset any passwords that night. The user was
+contacted by telephone at 07:40 and confirmed she had not travelled. No data was copied from
+the laptop before it was isolated.
