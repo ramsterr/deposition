@@ -1144,8 +1144,8 @@ input[type="range"]::-moz-range-thumb {
   border-radius: 50%;
   vertical-align: middle;
 }
-.trow.role-answer[data-tint] { background: rgb(var(--tint-rgb) / .34); }
-.trow.role-answer[data-tint]:hover { background: rgb(var(--tint-rgb) / .55); }
+.trow.role-answer[data-tint] { background: rgba(var(--tint-rgb), .34); }
+.trow.role-answer[data-tint]:hover { background: rgba(var(--tint-rgb), .55); }
 
 .trow.hl-direct { border-left-color: var(--brass); }
 .trow.hl-inferential { border-left-color: var(--mahogany); }
@@ -1157,7 +1157,7 @@ input[type="range"]::-moz-range-thumb {
 .trow.flash { animation: flashRow 1.1s var(--ease); }
 @keyframes flashRow {
   0% { background: rgba(176, 138, 60, .55); }
-  100% { background: rgb(var(--tint-rgb, 236, 220, 178) / .34); }
+  100% { background: rgba(var(--tint-rgb, 236, 220, 178), .34); }
 }
 .t-link {
   margin-left: 6px;

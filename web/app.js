@@ -977,7 +977,7 @@ function credHtml(target) {
   if (target === "anthropic") {
     const saved = st.anthropic.has_api_key;
     const note = clearing.anthropic
-      ? `<p class="settings-hint">The saved key is removed when you save.</p>` : "";
+      ? `<p class="settings-hint">The saved key is removed on save unless you enter a replacement key.</p>` : "";
     return `<label class="field">
         <span class="field-label">API key${saved ? `<em class="saved-tag">${esc(st.anthropic.api_key_hint)}</em>` : ""}</span>
         <input id="anthropicKey" type="password" autocomplete="off" spellcheck="false"
@@ -1008,6 +1008,7 @@ function credHtml(target) {
                value="${esc(keyDraft.opencode)}">
       </label>
       ${savedKey ? `<div class="key-row"><button type="button" id="clearOcKey" class="link">Remove saved key</button></div>` : ""}
+      ${clearing.opencode ? `<p class="settings-hint">The saved key is removed on save unless you enter a replacement key.</p>` : ""}
       <details class="cred-details"><summary>Advanced — basic auth</summary>
         <div class="cred-row">
           <label class="field"><span class="field-label">Username</span>
@@ -1022,6 +1023,7 @@ function credHtml(target) {
 }
 
 function renderSettings() {
+  if (!cfg || !cfg.settings) return;
   const target = targetBackend();
   $("#backendOptions").innerHTML = BACKEND_META.map((b) => {
     const [cls, flag] = backendFlag(b.id);
@@ -1110,15 +1112,17 @@ function collectSettings() {
   if (target === "anthropic") {
     const anth = { ...models, base_url: ($("#anthropicBase") || {}).value?.trim() || "" };
     const key = $("#anthropicKey");
-    if (clearing.anthropic) anth.api_key = "";
-    else if (key && key.value.trim()) anth.api_key = key.value.trim();
+    const typed = key ? key.value.trim() : "";
+    if (typed) anth.api_key = typed;
+    else if (clearing.anthropic) anth.api_key = "";
     payload.anthropic = anth;
   }
   if (target === "opencode") {
     const oc = { ...models, server_url: ($("#opencodeUrl") || {}).value?.trim() || "" };
     const key = $("#opencodeKey");
-    if (clearing.opencode) oc.api_key = "";
-    else if (key && key.value.trim()) oc.api_key = key.value.trim();
+    const typed = key ? key.value.trim() : "";
+    if (typed) oc.api_key = typed;
+    else if (clearing.opencode) oc.api_key = "";
     const user = $("#opencodeUser");
     if (user) oc.username = user.value.trim();
     const pw = $("#opencodePw");
@@ -1157,16 +1161,24 @@ async function saveSettings(thenTest) {
 }
 
 async function loadSettings() {
-  cfg = null;
+  const previous = cfg;
   $("#credFields").innerHTML = `<p class="settings-hint">Reading settings…</p>`;
   try {
     const r = await fetch("/api/settings");
-    cfg = await r.json();
+    if (!r.ok) throw new Error(`Server returned ${r.status}`);
+    const next = await r.json();
+    cfg = next;
     draftBackend = cfg.settings.backend || "auto";
     keyDraft.anthropic = keyDraft.opencode = "";
     clearing.anthropic = clearing.opencode = false;
     renderSettings();
   } catch (e) {
+    cfg = previous;
+    if (cfg && cfg.settings) renderSettings();
+    else {
+      $("#backendOptions").innerHTML = "";
+      $("#credFields").innerHTML = `<p class="settings-hint">Settings could not be loaded. Close this panel and try again.</p>`;
+    }
     showTest(false, `Could not read settings: ${e.message}`);
   }
 }
