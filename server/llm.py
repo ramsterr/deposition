@@ -52,6 +52,7 @@ OPENCODE_DEFAULT_FAST = "opencode/claude-haiku-5-5"
 DEFAULT_OPENCODE_URL = "http://127.0.0.1:4096"
 ZEN_BASE = "https://opencode.ai/zen/v1"
 ZEN_GO_BASE = "https://opencode.ai/zen/go/v1"
+OPENCODE_API_DEFAULT = "big-pickle"
 
 CLAUDE_MODELS = [
     {"id": "sonnet", "label": "Sonnet — Claude Code alias"},
@@ -146,17 +147,32 @@ def _opencode_headers() -> dict:
     return _opencode_headers_for(_opencode_section())
 
 
-def _opencode_hosted(section: dict) -> bool:
-    return (section.get("mode") or "local").lower() == "hosted"
+def _opencode_api_section(overrides: dict | None = None) -> dict:
+    section = dict(cfg()["opencode_api"])
+    if overrides:
+        for field in ("provider", "api_key"):
+            value = overrides.get(field)
+            if isinstance(value, str) and value.strip():
+                section[field] = value.strip()
+    return section
 
 
-def _opencode_base_hosted(section: dict) -> str:
+def _opencode_api_base(section: dict) -> str:
     return (ZEN_GO_BASE if (section.get("provider") or "zen").lower() == "go"
             else ZEN_BASE)
 
 
-def _opencode_key(section: dict) -> str:
+def _opencode_api_key(section: dict) -> str:
     return (section.get("api_key") or _env("OPENCODE_API_KEY") or "").strip()
+
+
+def _opencode_api_available() -> bool:
+    return bool(_opencode_api_key(_opencode_api_section()))
+
+
+def opencode_api_state() -> str:
+    """Key presence for the UI; saved keys are only proven by a real call."""
+    return "ok" if _opencode_api_available() else "unauthorized"
 
 
 class LLMError(RuntimeError):
@@ -207,8 +223,6 @@ def _http(url: str, body: dict | None = None, method: str | None = None,
 
 
 def _opencode_available() -> bool:
-    if _opencode_hosted(_opencode_section()):
-        return bool(_opencode_key(_opencode_section()))
     global _OC_CACHE
     now = time.monotonic()
     if _OC_CACHE and now - _OC_CACHE[0] < 10.0:
@@ -231,38 +245,6 @@ def opencode_check(overrides: dict | None = None) -> dict:
     pipeline uses; no model tokens are spent.
     """
     section = _opencode_section(overrides)
-    if _opencode_hosted(section):
-        base = _opencode_base_hosted(section)
-        key = _opencode_key(section)
-        result = {"state": "error", "ok": False, "url": base, "detail": ""}
-        if not key:
-            result.update(state="unauthorized",
-                          detail="No OpenCode Zen/Go key saved yet.")
-            return result
-        model = stored_model("opencode", "fast") or "big-pickle"
-        model = model.split("/", 1)[1] if "/" in model else model
-        try:
-            _http(f"{base}/chat/completions", timeout=20.0,
-                  headers_extra={"authorization": f"Bearer {key}"},
-                  body={"model": model, "max_tokens": 1,
-                        "messages": [{"role": "user",
-                                      "content": "Reply OK."}]})
-        except LLMHTTPError as e:
-            if e.code in (401, 403):
-                result.update(state="unauthorized",
-                              detail="OpenCode rejected this Zen/Go API key.")
-            else:
-                result.update(
-                    state="error",
-                    detail=f"OpenCode rejected the test call: {e}")
-            return result
-        except Exception as e:  # noqa: BLE001 - transport failure
-            result.update(state="unreachable",
-                          detail=f"No answer from {base} ({e}).")
-            return result
-        result.update(state="ok", ok=True,
-                      detail=f"OpenCode key accepted by {base}.")
-        return result
     url = section["server_url"]
     headers = _opencode_headers_for(section)
     result = {"state": "error", "ok": False, "url": url, "detail": ""}
@@ -308,11 +290,46 @@ def opencode_check(overrides: dict | None = None) -> dict:
     return result
 
 
+def opencode_api_check(overrides: dict | None = None) -> dict:
+    """Validate a Zen/Go key with one 1-token chat call.
+
+    Same result shape as opencode_check(); only run on explicit request,
+    so verification costs a single token and nothing at rest.
+    """
+    section = _opencode_api_section(overrides)
+    base = _opencode_api_base(section)
+    key = _opencode_api_key(section)
+    result = {"state": "error", "ok": False, "url": base, "detail": ""}
+    if not key:
+        result.update(state="unauthorized",
+                      detail="No OpenCode Zen/Go key saved yet.")
+        return result
+    model = stored_model("opencode_api", "fast") or OPENCODE_API_DEFAULT
+    model = model.split("/", 1)[1] if "/" in model else model
+    try:
+        _http(f"{base}/chat/completions", timeout=20.0,
+              headers_extra={"authorization": f"Bearer {key}"},
+              body={"model": model, "max_tokens": 1,
+                    "messages": [{"role": "user", "content": "Reply OK."}]})
+    except LLMHTTPError as e:
+        if e.code in (401, 403):
+            result.update(state="unauthorized",
+                          detail="OpenCode rejected this Zen/Go API key.")
+        else:
+            result.update(state="error",
+                          detail=f"OpenCode rejected the test call: {e}")
+        return result
+    except Exception as e:  # noqa: BLE001 - transport failure
+        result.update(state="unreachable",
+                      detail=f"No answer from {base} ({e}).")
+        return result
+    result.update(state="ok", ok=True,
+                  detail=f"OpenCode key accepted by {base}.")
+    return result
+
+
 def opencode_state() -> str:
     """Cached auth state for the UI; never raises."""
-    section = _opencode_section()
-    if _opencode_hosted(section):
-        return "ok" if _opencode_key(section) else "unauthorized"
     global _OC_AUTH_CACHE
     now = time.monotonic()
     if _OC_AUTH_CACHE and now - _OC_AUTH_CACHE[0] < 10.0:
@@ -334,15 +351,17 @@ def refresh_opencode() -> None:
 
 def _select_backend() -> str:
     pref = (cfg()["backend"] or "claude").lower()
-    if pref not in ("auto", "claude", "anthropic", "opencode"):
+    if pref not in settings.BACKENDS:
         raise LLMError(f"Unknown backend {pref!r} "
-                       "(use auto, claude, anthropic or opencode).")
+                       f"(use {', '.join(settings.BACKENDS)}).")
     if pref != "auto":
         return pref
     if _cli_available():
         return "claude"
     if _opencode_available():
         return "opencode"
+    if _opencode_api_available():
+        return "opencode_api"
     if _anthropic_key():
         return "anthropic"
     return "none"
@@ -371,11 +390,16 @@ def resolve_model(tier: str = "primary") -> str:
                         else "OPENCODE_MODEL")
                 or (OPENCODE_DEFAULT_FAST if tier == "fast"
                     else OPENCODE_DEFAULT_PRIMARY))
+    if backend == "opencode_api":
+        return (stored_model("opencode_api", tier)
+                or _env("OPENCODE_API_MODEL_FAST" if tier == "fast"
+                        else "OPENCODE_API_MODEL")
+                or OPENCODE_API_DEFAULT)
     return ""
 
 
 _LABELS = {"claude": "Claude Code CLI", "anthropic": "Anthropic API",
-           "opencode": "OpenCode"}
+           "opencode": "OpenCode server", "opencode_api": "OpenCode API"}
 
 
 def backend_label() -> str:
@@ -400,20 +424,23 @@ def describe() -> dict:
     """Structured backend state for the UI (no secrets)."""
     available = {"claude": _cli_available(),
                  "anthropic": bool(_anthropic_key()),
-                 "opencode": _opencode_available()}
+                 "opencode": _opencode_available(),
+                 "opencode_api": _opencode_api_available()}
     try:
         backend = _select_backend()
     except LLMError as e:
         return {"backend": "none", "label": str(e), "ok": False,
                 "model_primary": "", "model_fast": "",
                 "available": available, "error": str(e),
-                "opencode_state": opencode_state()}
+                "opencode_state": opencode_state(),
+                "opencode_api_state": opencode_api_state()}
     return {"backend": backend, "label": backend_label(),
             "ok": backend != "none",
             "model_primary": resolve_model("primary"),
             "model_fast": resolve_model("fast"),
             "available": available,
-            "opencode_state": opencode_state()}
+            "opencode_state": opencode_state(),
+            "opencode_api_state": opencode_api_state()}
 
 
 def probe() -> dict:
@@ -431,8 +458,8 @@ def probe() -> dict:
             text = _call_cli(prompt, "", model)
         elif backend == "anthropic":
             text = _call_anthropic(prompt, "", model, max_tokens=16)
-        elif _opencode_hosted(_opencode_section()):
-            text = _call_opencode_hosted(prompt, "", model)
+        elif backend == "opencode_api":
+            text = _call_opencode_api(prompt, "", model)
         else:
             text = _call_opencode(prompt, "", model)
         return {"ok": True, "backend": backend, "model": model or "(default)",
@@ -472,8 +499,8 @@ def list_models(backend: str = "") -> dict:
             note = "Add an API key to list the models your account can use."
         return {"backend": backend, "models": models or ANTHROPIC_FALLBACK,
                 "note": note}
-    if backend == "opencode" and _opencode_hosted(_opencode_section()):
-        base = _opencode_base_hosted(_opencode_section())
+    if backend == "opencode_api":
+        base = _opencode_api_base(_opencode_api_section())
         who = "Go" if base == ZEN_GO_BASE else "Zen"
         models, note = [], ""
         try:
@@ -629,16 +656,17 @@ def _call_anthropic(prompt: str, system: str, model: str,
 
 # ---------------------------------------------------------- opencode api
 
-def _call_opencode_hosted(prompt: str, system: str, model: str,
-                          max_tokens: int = MAX_TOKENS) -> str:
+def _call_opencode_api(prompt: str, system: str, model: str,
+                       max_tokens: int = MAX_TOKENS) -> str:
     """One call against the hosted OpenCode Zen/Go API (OpenAI-compatible)."""
-    section = _opencode_section()
-    key = _opencode_key(section)
+    section = _opencode_api_section()
+    key = _opencode_api_key(section)
     if not key:
-        raise LLMError("OpenCode Zen/Go selected but no API key is saved. "
-                       "Paste one in Settings → Backend → OpenCode.")
-    base = _opencode_base_hosted(section)
-    model_id = model.split("/", 1)[1] if "/" in model else (model or "big-pickle")
+        raise LLMError("OpenCode API selected but no Zen/Go key is saved. "
+                       "Paste one in Settings → Backend → OpenCode API.")
+    base = _opencode_api_base(section)
+    model_id = (model.split("/", 1)[1] if "/" in model
+                else (model or OPENCODE_API_DEFAULT))
     messages = ([{"role": "system", "content": system}] if system else []) + [
         {"role": "user", "content": prompt}]
     try:
@@ -650,7 +678,7 @@ def _call_opencode_hosted(prompt: str, system: str, model: str,
     except LLMHTTPError as e:
         if e.code in (401, 403):
             raise LLMError("OpenCode rejected this Zen/Go API key. Paste a "
-                           "valid key in Settings → Backend → OpenCode.") from e
+                           "valid key in Settings → Backend → OpenCode API.") from e
         raise LLMError(f"OpenCode Zen/Go call failed: {e}") from e
     choices = data.get("choices") or []
     if not choices:
@@ -732,10 +760,10 @@ def _call(prompt: str, system: str, tier: str) -> str:
     if backend == "claude" and _cli_available():
         return _call_cli(prompt, system, model)
     if backend == "opencode":
-        if _opencode_hosted(_opencode_section()):
-            return _call_opencode_hosted(prompt, system, model)
         if _opencode_available():
             return _call_opencode(prompt, system, model)
+    if backend == "opencode_api":
+        return _call_opencode_api(prompt, system, model)
     if backend == "anthropic" and _anthropic_key():
         return _call_anthropic(prompt, system, model)
     if backend == "anthropic":
@@ -744,12 +772,11 @@ def _call(prompt: str, system: str, tier: str) -> str:
     if backend == "opencode":
         raise LLMError(
             f"OpenCode backend selected but no server answered at "
-            f"{_opencode_url()}. Start one with `opencode serve`, or switch "
-            f"OpenCode to the Zen/Go API key mode in Settings.")
+            f"{_opencode_url()}. Start one with `opencode serve`.")
     raise LLMError(
         "No LLM backend available: neither the Claude Code CLI (`claude`, "
-        "logged in), a reachable OpenCode server (`opencode serve`), nor an "
-        "ANTHROPIC_API_KEY was found.")
+        "logged in), a reachable OpenCode server (`opencode serve`), an "
+        "OpenCode Zen/Go key, nor an ANTHROPIC_API_KEY was found.")
 
 
 async def _timed_call(prompt: str, system: str, tier: str) -> str:

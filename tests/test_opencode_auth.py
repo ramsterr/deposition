@@ -147,15 +147,13 @@ def main():
               "unreachable server shows the curated fallback")
         check("opencode serve" in listed["note"], "fallback note explains fix")
 
-        # 15. hosted Zen/Go call: endpoint, bearer header, model prefix
-        hosted = {"mode": "hosted", "provider": "zen", "api_key": "zk-123",
-                  "server_url": "http://127.0.0.1:4096", "username": "",
-                  "password": ""}
-        real_section = llm._opencode_section
+        # 15. OpenCode API call: endpoint, bearer header, model prefix
+        api = {"provider": "zen", "api_key": "zk-123"}
+        real_section = llm._opencode_api_section
         real_env = llm._env
         llm._env = (lambda name, default="": ""
                     if name == "OPENCODE_API_KEY" else real_env(name, default))
-        llm._opencode_section = lambda overrides=None: dict(hosted)
+        llm._opencode_api_section = lambda overrides=None: dict(api)
         sent = {}
 
         def hosted_http(url, body=None, method=None, timeout=10.0,
@@ -164,12 +162,12 @@ def main():
             return {"choices": [{"message": {"content": "OK"}}]}
 
         llm._http = hosted_http
-        check(llm._call_opencode_hosted("hi", "sys", "opencode/big-pickle") == "OK",
-              "hosted call returns the reply text")
+        check(llm._call_opencode_api("hi", "sys", "opencode/big-pickle") == "OK",
+              "opencode_api call returns the reply text")
         check(sent["url"] == "https://opencode.ai/zen/v1/chat/completions",
-              "hosted call hits the Zen endpoint")
+              "opencode_api call hits the Zen endpoint")
         check(sent["headers"].get("authorization") == "Bearer zk-123",
-              "hosted key sent as bearer")
+              "opencode_api key sent as bearer")
         check(sent["body"]["model"] == "big-pickle",
               "provider prefix stripped from the model")
         check(sent["body"]["messages"][0] == {"role": "system",
@@ -177,11 +175,11 @@ def main():
               "system prompt carried as a system message")
 
         # 16. Go provider switches the base URL
-        hosted["provider"] = "go"
-        llm._call_opencode_hosted("hi", "", "deepseek-v4.1-flash")
+        api["provider"] = "go"
+        llm._call_opencode_api("hi", "", "deepseek-v4.1-flash")
         check(sent["url"] == "https://opencode.ai/zen/go/v1/chat/completions",
               "Go provider hits the Go endpoint")
-        hosted["provider"] = "zen"
+        api["provider"] = "zen"
 
         # 17. a rejected key is a clear LLMError
         def reject(*args, **kwargs):
@@ -189,28 +187,43 @@ def main():
 
         llm._http = reject
         try:
-            llm._call_opencode_hosted("hi", "", "big-pickle")
+            llm._call_opencode_api("hi", "", "big-pickle")
             check(False, "401 must raise")
         except llm.LLMError as e:
             check("rejected" in str(e).lower(),
                   "401 says the key was rejected")
 
-        # 18. hosted model list comes from /models
+        # 18. opencode_api model list comes from the public /models
         llm._http = lambda *args, **kwargs: {"data": [
             {"id": "big-pickle", "name": "Big Pickle"},
             {"id": "glm-5.1", "name": ""}]}
-        listed = llm.list_models("opencode")
+        listed = llm.list_models("opencode_api")
         check([m["id"] for m in listed["models"]] == ["big-pickle", "glm-5.1"],
-              "hosted model list maps ids")
-        check("2 models" in listed["note"], "hosted note counts models")
+              "opencode_api model list maps ids")
+        check("2 models" in listed["note"], "opencode_api note counts models")
 
-        # 19. hosted state: key present is ok, missing is unauthorized
-        check(llm.opencode_state() == "ok", "hosted state ok with a key")
-        hosted["api_key"] = ""
-        check(llm.opencode_state() == "unauthorized",
-              "hosted state unauthorized without a key")
+        # 19. key presence drives the opencode_api state
+        check(llm.opencode_api_state() == "ok",
+              "opencode_api state ok with a key")
+        api["api_key"] = ""
+        check(llm.opencode_api_state() == "unauthorized",
+              "opencode_api state unauthorized without a key")
+        api["api_key"] = "zk-123"
+        check("opencode_api_state" in llm.describe(),
+              "describe exposes the opencode_api state")
 
-        llm._opencode_section = real_section
+        # 20. the two OpenCode backends stay separate
+        check("opencode" in llm.settings.BACKENDS and
+              "opencode_api" in llm.settings.BACKENDS,
+              "both OpenCode backends are selectable")
+        check(llm.settings.SECRETS["opencode_api"] == ("api_key",),
+              "opencode_api key is write-only")
+        llm._http = reject
+        llm._OC_CACHE = None
+        check(llm._opencode_available() is False,
+              "a Zen/Go key does not make the local server look reachable")
+
+        llm._opencode_api_section = real_section
         llm._env = real_env
     finally:
         llm._http = original

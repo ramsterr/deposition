@@ -61,10 +61,11 @@ class SettingsIn(BaseModel):
     claude: dict | None = None
     anthropic: dict | None = None
     opencode: dict | None = None
+    opencode_api: dict | None = None
 
 
 class OpenCodeLoginIn(BaseModel):
-    mode: str | None = Field(default=None, max_length=20)
+    backend: str | None = Field(default=None, max_length=20)
     provider: str | None = Field(default=None, max_length=20)
     server_url: str | None = Field(default=None, max_length=200)
     api_key: str | None = Field(default=None, max_length=400)
@@ -141,18 +142,23 @@ async def test_settings():
 @app.post("/api/opencode/login")
 async def opencode_login(body: OpenCodeLoginIn):
     """Validate OpenCode credentials, save them on success, report the state."""
+    target = (body.backend or "opencode").strip().lower()
+    if target not in ("opencode", "opencode_api"):
+        raise HTTPException(400, "Unknown OpenCode backend.")
     overrides = {k: v.strip()
                  for k, v in body.model_dump(exclude_none=True).items()
-                 if isinstance(v, str) and v.strip()}
-    status = await asyncio.to_thread(llm.opencode_check, overrides)
+                 if k != "backend" and isinstance(v, str) and v.strip()}
+    check = (llm.opencode_api_check if target == "opencode_api"
+             else llm.opencode_check)
+    status = await asyncio.to_thread(check, overrides)
     if status.get("ok"):
         if overrides:
             try:
-                settings.save({"opencode": overrides})
+                settings.save({target: overrides})
             except ValueError as e:
                 raise HTTPException(400, str(e)) from e
             llm.refresh_opencode()
-        models = await asyncio.to_thread(llm.list_models, "opencode")
+        models = await asyncio.to_thread(llm.list_models, target)
         status = dict(status, saved=bool(overrides),
                       models=len(models.get("models") or []))
     else:

@@ -20,19 +20,21 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 PATH = DATA_DIR / "settings.json"
 
-BACKENDS = ("auto", "claude", "anthropic", "opencode")
+BACKENDS = ("auto", "claude", "anthropic", "opencode", "opencode_api")
 
 DEFAULTS: dict = {
     "backend": "claude",
     "claude": {"primary_model": "", "fast_model": ""},
     "anthropic": {"api_key": "", "base_url": "",
                   "primary_model": "", "fast_model": ""},
-    "opencode": {"mode": "local", "provider": "zen",
-                 "server_url": "", "api_key": "", "username": "",
+    "opencode": {"server_url": "", "api_key": "", "username": "",
                  "password": "", "primary_model": "", "fast_model": ""},
+    "opencode_api": {"provider": "zen", "api_key": "",
+                     "primary_model": "", "fast_model": ""},
 }
 
-SECRETS = {"anthropic": ("api_key",), "opencode": ("api_key", "password")}
+SECRETS = {"anthropic": ("api_key",), "opencode": ("api_key", "password"),
+           "opencode_api": ("api_key",)}
 
 _LOCK = threading.Lock()
 _CACHE: dict | None = None
@@ -154,5 +156,6 @@ def env_flags() -> dict:
     return {
         "anthropic_key": bool(os.environ.get("ANTHROPIC_API_KEY")),
         "opencode_url": bool(os.environ.get("OPENCODE_SERVER_URL")),
+        "opencode_api_key": bool(os.environ.get("OPENCODE_API_KEY")),
         "llm_backend": os.environ.get("LLM_BACKEND", ""),
     }
