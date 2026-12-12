@@ -5,8 +5,8 @@ re-examines every witness statement across sessions, separates real
 contradictions from imprecision, and scores each finding with a
 deterministic rule engine you can audit line by line.
 
-Built for the BLI take-home: a production-ready rebuild of a broken
-deposition contradiction detector.
+<img width="3320" height="2064" alt="image" src="https://github.com/user-attachments/assets/c5318edb-fa79-4f47-82a2-4e1850f4b394" />
+
 
 ---
 
