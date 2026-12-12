@@ -103,7 +103,7 @@ const state = {
 };
 
 const TYPE_LABEL = { direct: "Direct", inferential: "Inferential",
-                     false_positive: "Imprecision" };
+                     false_positive: "False positive" };
 const TYPE_CLASS = { direct: "direct", inferential: "inferential",
                      false_positive: "falsepos" };
 
@@ -448,7 +448,7 @@ function renderTabs() {
     ["actionable", "Actionable", actionable],
     ["direct", "Direct", findings.filter((f) => f.type === "direct").length],
     ["inferential", "Inferential", findings.filter((f) => f.type === "inferential").length],
-    ["false_positive", "Imprecision", dismissed.length],
+    ["false_positive", "False positive", dismissed.length],
   ];
   $("#filterTabs").innerHTML = tabs.map(([key, label, n]) =>
     `<button class="tab ${state.tab === key ? "active" : ""}" data-tab="${key}"
@@ -467,7 +467,7 @@ function renderBanner() {
   $("#pipelineBanner").innerHTML =
     `<b>How this was read:</b> ${st.assertions ?? "—"} assertions indexed · ` +
     `${st.candidates ?? "—"} candidate pairs examined · ` +
-    `${findings + dismissed} classified · ${dismissed} set aside as imprecision` +
+    `${findings + dismissed} classified · ${dismissed} dismissed as false positives` +
     (st.llm_calls ? ` · ${st.llm_calls} model passes in ${st.elapsed_s}s` : "");
 }
 
@@ -529,7 +529,7 @@ function cardHTML(f, engine) {
     : review === "dismiss"
       ? `<span class="chip reviewed">Set aside by you</span>` : "";
   const actions = engine
-    ? `<span class="muted" style="font-size:11.5px">Set aside as imprecision — not actionable</span>
+    ? `<span class="muted" style="font-size:11.5px">False positive — imprecision, not actionable</span>
        <span class="spacer"></span>
        <button class="link" data-act="why">Why?</button>`
     : `<button class="btn tiny ${review === "confirm" ? "confirmed" : ""}" data-act="confirm">
@@ -816,7 +816,7 @@ function renderSessions(sessions) {
     return `<div class="session-row">
       <button class="sr-main" data-open="${esc(s.id)}">
         <span class="sr-title">${esc(s.title || "Untitled matter")}</span>
-        <span class="sr-meta">${dates} · ${s.sessions} session${s.sessions === 1 ? "" : "s"} · ${s.findings} findings${s.dismissed ? ` + ${s.dismissed} imprecision` : ""}${s.confirmed ? ` · ${s.confirmed} confirmed` : ""}</span>
+        <span class="sr-meta">${dates} · ${s.sessions} session${s.sessions === 1 ? "" : "s"} · ${s.findings} findings${s.dismissed ? ` + ${s.dismissed} false positive${s.dismissed === 1 ? "" : "s"}` : ""}${s.confirmed ? ` · ${s.confirmed} confirmed` : ""}</span>
       </button>
       <button class="icon-btn sr-delete" data-del="${esc(s.id)}" title="Delete review">×</button>
     </div>`;

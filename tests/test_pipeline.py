@@ -158,6 +158,18 @@ def _classify_block(block: str) -> dict:
             "explanation": "", "quote_a": "", "quote_b": ""}
 
 
+def _kind_from_text(prompt: str) -> str:
+    if "never spoke to the foreman" in prompt:
+        return "foreman"
+    if "never signed the permit" in prompt:
+        return "permit"
+    if "left before three" in prompt:
+        return "leave"
+    if "2:50" in prompt or "2:47" in prompt:
+        return "near_time"
+    return ""
+
+
 def _fake_classify(prompt: str) -> dict | list:
     if "Below are the" in prompt:
         blocks = re.findall(
@@ -172,6 +184,32 @@ def _fake_classify(prompt: str) -> dict | list:
     return _classify_block(prompt)
 
 
+def _fake_double_check(prompt: str) -> dict:
+    """The verify pass re-derives the scripted type from the record."""
+    item = _classify_block("")
+    if _kind_from_text(prompt):
+        item = _classify_block(f"Screening reason: {_kind_from_text(prompt)}")
+    t = item["type"]
+    return {
+        "same_fact": "no" if t == "false_positive" else "yes",
+        "both_true_possible": "yes" if t == "false_positive" else "no",
+        "visible_on_face": "yes" if t == "direct" else "no",
+        "is_imprecision": "yes" if t == "false_positive" else "no",
+        "type": t,
+    }
+
+
+def _fake_adjudicate(prompt: str) -> dict:
+    item = _classify_block("")
+    if _kind_from_text(prompt):
+        item = _classify_block(f"Screening reason: {_kind_from_text(prompt)}")
+    t = item["type"]
+    item["same_fact"] = "no" if t == "false_positive" else "yes"
+    item["both_true_possible"] = "yes" if t == "false_positive" else "no"
+    item["visible_on_face"] = "yes" if t == "direct" else "no"
+    return item
+
+
 async def _fake_ask_json(prompt: str, system: str = "",
                          tier: str = "primary", retries: int = 2):
     await asyncio.sleep(0)
@@ -181,6 +219,10 @@ async def _fake_ask_json(prompt: str, system: str = "",
         return _fake_pair(prompt)
     if "You are classifying" in prompt:
         return _fake_classify(prompt)
+    if "You are double-checking" in prompt:
+        return _fake_double_check(prompt)
+    if "You are the tie-breaker" in prompt:
+        return _fake_adjudicate(prompt)
     raise AssertionError(f"unexpected prompt: {prompt[:120]!r}")
 
 
@@ -343,6 +385,9 @@ async def main() -> None:
           and len(merged[0]["citations"]) == 4,
           (len(merged), merged[0]["type"] if merged else None,
            len(merged[0]["citations"]) if merged else None))
+    check("type disagreement across session pairs is recorded for re-check",
+          merged[0].get("disputed_types") == ["direct", "inferential"],
+          merged[0].get("disputed_types"))
 
     contained = pipeline._dedupe([
         mk("inferential", 0, 1, "I left before three",
@@ -366,6 +411,16 @@ async def main() -> None:
     check("same quote with related fact wording merges and keeps the stronger type",
           len(partial) == 1 and partial[0]["type"] == "inferential",
           (len(partial), partial[0]["type"] if partial else None))
+    check("a false_positive/inferential disagreement is never resolved by dismissal",
+          pipeline._conservative_type(["false_positive", "inferential"])
+          == "inferential"
+          and pipeline._conservative_type(["false_positive", "direct"])
+          == "direct"
+          and pipeline._conservative_type(["direct", "inferential"])
+          == "inferential",
+          (pipeline._conservative_type(["false_positive", "inferential"]),
+           pipeline._conservative_type(["false_positive", "direct"]),
+           pipeline._conservative_type(["direct", "inferential"])))
 
     mixed_facts = pipeline._dedupe([
         mk("false_positive", 0, 1, "Nobody else at that point.",
