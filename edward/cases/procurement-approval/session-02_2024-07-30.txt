@@ -1,0 +1,8 @@
+Q: Did you approve the purchase order before it was placed?
+A: I did not approve it. Finance approved it.
+
+Q: Did you see the tender evaluation?
+A: I saw the evaluation in March.
+
+Q: How many quotes did you receive?
+A: We received three quotes.

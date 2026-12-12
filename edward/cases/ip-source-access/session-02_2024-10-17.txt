@@ -1,0 +1,8 @@
+Q: Did you have access to the repository before the release?
+A: I did not have access. My account was disabled.
+
+Q: Did you download the release branch?
+A: I downloaded the branch on 1 March.
+
+Q: When did your access end?
+A: It ended on 3 March.

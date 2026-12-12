@@ -1,0 +1,14 @@
+Deposition of Priya Raghavan
+August 14, 2024
+
+Q: Did you run patient samples on the analyzer in March?
+A: No. It was never used on patient samples, only for validation.
+
+Q: When did you first use the analyzer?
+A: About nine thirty.
+
+Q: Did you document the run in the log?
+A: The log entry for the run exists.
+
+Q: Had you met the vendor's engineer before March?
+A: I met him in February at the training.

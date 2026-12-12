@@ -1,0 +1,8 @@
+Q: Did you have access to the repository before the release?
+A: I had access to the repository.
+
+Q: Did you download the release branch?
+A: No. I never downloaded that branch.
+
+Q: When did your access end?
+A: It ended on 3 March.

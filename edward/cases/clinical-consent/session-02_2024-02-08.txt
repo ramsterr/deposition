@@ -1,0 +1,8 @@
+Q: Did you discuss the risk of nerve damage with the patient?
+A: I did not discuss that specific risk.
+
+Q: Was a consent form signed before the procedure?
+A: The form was signed after the procedure.
+
+Q: What time did the procedure start?
+A: Around 9am.

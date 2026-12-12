@@ -1,0 +1,14 @@
+INTERVIEW OF PRIYA RAGHAVAN
+March 8, 2024
+
+Q: Did you run patient samples on the analyzer in March?
+A: No. The analyzer was never used on patient samples.
+
+Q: When did you first use the analyzer?
+A: Around nine in the morning.
+
+Q: Did you document the run in the log?
+A: I never logged that run.
+
+Q: Had you met the vendor's engineer before March?
+A: No. I had never met him.

@@ -1,0 +1,8 @@
+Q: Did the school contact you about attendance?
+A: The school never contacted me.
+
+Q: Did you attend the meeting on 12 February?
+A: I attended the meeting on 12 February.
+
+Q: What time did you collect the children?
+A: About 3:10.

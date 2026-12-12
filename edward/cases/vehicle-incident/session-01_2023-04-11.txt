@@ -1,0 +1,8 @@
+Q: Were you in the left lane before the impact?
+A: I was in the left lane before the impact.
+
+Q: Did you brake before the collision?
+A: No. I did not brake before the collision.
+
+Q: What time did the collision happen?
+A: It happened around 5pm.
