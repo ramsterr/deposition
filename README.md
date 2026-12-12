@@ -31,7 +31,13 @@ check the scores , type of error and reasoning
 
 - **Direct** — one answer explicitly negates the other.
 - **Inferential** — each answer is plausible alone, but they cannot both be true.
-- **Imprecision** — ordinary recall variance, kept out of the way.
+- **False positive** — imprecision about the same event, named and set aside.
+- **Filtered out** — normal matching accounts: repeats, agreement and different
+  events, kept out of the way rather than labelled false positives.
+
+Near-miss times and quantities are always paired by a deterministic sweep, so a
+hedged "around half past two" against a precise "2:34" reaches the classifier
+instead of being screened out.
 
 Every confidence score comes from a deterministic rule engine, not the model.
 Confirm, dismiss, and export reviews; transcripts and results stay in

@@ -103,9 +103,9 @@ const state = {
 };
 
 const TYPE_LABEL = { direct: "Direct", inferential: "Inferential",
-                     false_positive: "False positive" };
+                     false_positive: "False positive", matching: "Filtered out" };
 const TYPE_CLASS = { direct: "direct", inferential: "inferential",
-                     false_positive: "falsepos" };
+                     false_positive: "falsepos", matching: "matching" };
 
 const findingKey = (f) =>
   `${f.session_a.transcript}|${f.session_a.seq}|${f.session_b.transcript}|${f.session_b.seq}|${f.type}`;
@@ -442,6 +442,7 @@ function renderTabs() {
   const s = state.session;
   const findings = s.result.findings || [];
   const dismissed = s.result.dismissed || [];
+  const filtered = s.result.filtered || [];
   const reviews = s.reviews || {};
   const actionable = findings.filter((f) => reviews[findingKey(f)] !== "dismiss").length;
   const tabs = [
@@ -449,6 +450,7 @@ function renderTabs() {
     ["direct", "Direct", findings.filter((f) => f.type === "direct").length],
     ["inferential", "Inferential", findings.filter((f) => f.type === "inferential").length],
     ["false_positive", "False positive", dismissed.length],
+    ["matching", "Filtered out", filtered.length],
   ];
   $("#filterTabs").innerHTML = tabs.map(([key, label, n]) =>
     `<button class="tab ${state.tab === key ? "active" : ""}" data-tab="${key}"
@@ -464,10 +466,14 @@ function renderBanner() {
   const st = (state.session.result.stats || {});
   const findings = (state.session.result.findings || []).length;
   const dismissed = (state.session.result.dismissed || []).length;
+  const filtered = (state.session.result.filtered || []).length;
+  const candidates = st.candidates ?? (findings + dismissed + filtered);
   $("#pipelineBanner").innerHTML =
     `<b>How this was read:</b> ${st.assertions ?? "—"} assertions indexed · ` +
-    `${st.candidates ?? "—"} candidate pairs examined · ` +
-    `${findings + dismissed} classified · ${dismissed} dismissed as false positives` +
+    `${candidates} candidate pairs examined · ` +
+    `${findings + dismissed + filtered} classified: ${findings} conflict` +
+    `${findings === 1 ? "" : "s"}, ${dismissed} false positive` +
+    `${dismissed === 1 ? "" : "s"}, ${filtered} filtered as matching` +
     (st.llm_calls ? ` · ${st.llm_calls} model passes in ${st.elapsed_s}s` : "");
 }
 
@@ -475,10 +481,12 @@ function visibleFindings() {
   const s = state.session;
   const findings = s.result.findings || [];
   const dismissed = s.result.dismissed || [];
+  const filtered = s.result.filtered || [];
   const reviews = s.reviews || {};
   let list;
   switch (state.tab) {
     case "false_positive": list = dismissed; break;
+    case "matching": list = filtered; break;
     case "direct": list = findings.filter((f) => f.type === "direct"); break;
     case "inferential": list = findings.filter((f) => f.type === "inferential"); break;
     default:
@@ -492,6 +500,10 @@ function rankOf(f) {
   if (f.type === "false_positive") {
     const i = (s.result.dismissed || []).indexOf(f);
     return `F${i + 1}`;
+  }
+  if (f.type === "matching") {
+    const i = (s.result.filtered || []).indexOf(f);
+    return `X${i + 1}`;
   }
   const i = (s.result.findings || []).indexOf(f);
   return `R${i + 1}`;
@@ -529,7 +541,9 @@ function cardHTML(f, engine) {
     : review === "dismiss"
       ? `<span class="chip reviewed">Set aside by you</span>` : "";
   const actions = engine
-    ? `<span class="muted" style="font-size:11.5px">False positive — imprecision, not actionable</span>
+    ? `<span class="muted" style="font-size:11.5px">${f.type === "matching"
+        ? "Filtered out — statements match; no conflict"
+        : "False positive — imprecision, not actionable"}</span>
        <span class="spacer"></span>
        <button class="link" data-act="why">Why?</button>`
     : `<button class="btn tiny ${review === "confirm" ? "confirmed" : ""}" data-act="confirm">
@@ -575,7 +589,7 @@ function cardHTML(f, engine) {
 
 function renderCards() {
   const list = visibleFindings();
-  const engineTab = state.tab === "false_positive";
+  const engineTab = state.tab === "false_positive" || state.tab === "matching";
   $("#findingList").innerHTML = list.map((f) => cardHTML(f, engineTab)).join("");
   const empty = $("#emptyResults");
   empty.classList.toggle("hidden", list.length > 0);
@@ -618,7 +632,8 @@ function bindCards() {
 
 function findingByKey(key) {
   const all = [...(state.session.result.findings || []),
-               ...(state.session.result.dismissed || [])];
+               ...(state.session.result.dismissed || []),
+               ...(state.session.result.filtered || [])];
   return all.find((f) => findingKey(f) === key);
 }
 
@@ -670,7 +685,8 @@ function jumpToTranscripts(f) {
 function highlightMap() {
   const map = {};
   const s = state.session;
-  const all = [...(s.result.findings || []), ...(s.result.dismissed || [])];
+  const all = [...(s.result.findings || []), ...(s.result.dismissed || []),
+               ...(s.result.filtered || [])];
   for (const f of all) {
     const key = findingKey(f);
     if (key === state.selectedKey) continue;
@@ -776,9 +792,10 @@ function renderStatus() {
   const st = s.result.stats || {};
   const findings = s.result.findings || [];
   const dismissed = s.result.dismissed || [];
+  const filtered = s.result.filtered || [];
   const reviews = s.reviews || {};
   const cited = new Set();
-  for (const f of [...findings, ...dismissed]) {
+  for (const f of [...findings, ...dismissed, ...filtered]) {
     cited.add(`${f.session_a.transcript}|${f.session_a.seq}`);
     cited.add(`${f.session_b.transcript}|${f.session_b.seq}`);
   }
@@ -786,7 +803,7 @@ function renderStatus() {
   const uncontested = Math.max(0, statements - cited.size);
   $("#statusLeft").textContent =
     `${statements} Q/A · ${st.assertions ?? 0} assertions · ${uncontested} uncontested · ` +
-    `${findings.length + dismissed.length} findings`;
+    `${findings.length + dismissed.length} findings · ${filtered.length} filtered`;
 
   const actionable = findings.filter((f) => reviews[findingKey(f)] !== "dismiss");
   const pending = actionable.filter((f) => !reviews[findingKey(f)]).length;
@@ -816,7 +833,7 @@ function renderSessions(sessions) {
     return `<div class="session-row">
       <button class="sr-main" data-open="${esc(s.id)}">
         <span class="sr-title">${esc(s.title || "Untitled matter")}</span>
-        <span class="sr-meta">${dates} · ${s.sessions} session${s.sessions === 1 ? "" : "s"} · ${s.findings} findings${s.dismissed ? ` + ${s.dismissed} false positive${s.dismissed === 1 ? "" : "s"}` : ""}${s.confirmed ? ` · ${s.confirmed} confirmed` : ""}</span>
+        <span class="sr-meta">${dates} · ${s.sessions} session${s.sessions === 1 ? "" : "s"} · ${s.findings} findings${s.dismissed ? ` + ${s.dismissed} false positive${s.dismissed === 1 ? "" : "s"}` : ""}${s.filtered ? ` + ${s.filtered} filtered` : ""}${s.confirmed ? ` · ${s.confirmed} confirmed` : ""}</span>
       </button>
       <button class="icon-btn sr-delete" data-del="${esc(s.id)}" title="Delete review">×</button>
     </div>`;

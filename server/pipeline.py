@@ -23,7 +23,8 @@ import time
 from typing import Any, Callable
 
 from . import llm, logging_setup
-from .confidence import is_non_answer, is_question, score_pair
+from .confidence import (is_non_answer, is_question, near_value_fact,
+                         score_pair)
 from .parser import Transcript, question_for
 
 LLM_CONCURRENCY = int(os.environ.get("LLM_CONCURRENCY", "6"))
@@ -31,6 +32,7 @@ PAIR_CHUNK = int(os.environ.get("PAIR_CHUNK", "48"))       # assertions per pair
 EXTRACT_CHUNK = int(os.environ.get("EXTRACT_CHUNK", "28"))  # witness turns per extraction call
 CLASSIFY_BATCH = int(os.environ.get("CLASSIFY_BATCH", "6"))  # candidates per classify call
 MAX_CANDIDATES = int(os.environ.get("MAX_CANDIDATES", "96"))
+NEAR_VALUE_CAP = int(os.environ.get("NEAR_VALUE_CAP", "12"))
 PIPELINE_STRICT = os.environ.get("PIPELINE_STRICT", "1").strip().lower() \
     not in ("0", "false", "no", "off")
 
@@ -84,6 +86,10 @@ chronology, counts, identity, capability, or what happened.
 - Pair when both statements address the same issue: the same act, time,
   place, count, identity, or agency. Name that issue in "fact". If you
   cannot name any shared issue, do not return the pair.
+- Near-miss values belong on the list: two arrival times minutes apart, two
+  counts one or two apart, a rounded duration against an exact one. Do not
+  pre-judge those as imprecision - pair them, say the shared fact is the time
+  or count, and let the classifier label them false_positive.
 - Include agency conflicts even when both events could be true in some
   scenario: "I hit him" vs "he hit me"; "I stopped the pour" vs "the
   building officer stopped us"; "I signed the sheet" vs "no, verbal".
@@ -95,13 +101,12 @@ chronology, counts, identity, capability, or what happened.
   with a road-reopening time, or a general statement with a specific detail
   unless they assign incompatible values to the SAME fact.
 - Do NOT pair statements that simply repeat or agree with each other.
-
 Return ONLY a JSON array:
 [{{"a": "<id from A>", "b": "<id from B>", "why": "<one short clause>",
    "fact": "<the single fact both statements address>"}}]
 Return [] if there are no plausible conflicts."""
 
-CLASSIFY_RULES = """Classify each candidate as exactly one of:
+CLASSIFY_RULES = """Classify each candidate as exactly one of FOUR types:
 
 DIRECT - One statement explicitly affirms what the other explicitly denies,
 or assigns incompatible specifics to the SAME fact (e.g. "I was home all
@@ -115,14 +120,23 @@ until midnight working"; "I never met him before the accident" vs "he and I
 had coffee together for years"). The contradiction requires one step of
 reasoning, not just comparison.
 
-FALSE_POSITIVE - Not a real contradiction: imprecise or estimated language
-about the same event ("around 8" vs "8:05"; "maybe a dozen" vs "fifteen,
-maybe twenty"), consistent facts stated differently, memory phrasing, or
-statements about different events that merely sound similar.
+FALSE_POSITIVE - The pair looked like a contradiction but the difference is
+imprecision about the SAME event: estimated or hedged language ("around 8"
+vs "8:05"; "maybe a dozen" vs "fifteen, maybe twenty"), a rounded value
+against a precise one, or two accounts of the same moment that a human would
+reconcile. The witness is being human, not inconsistent.
+
+MATCHING - There is no conflict at all: the two statements agree, repeat, or
+corroborate each other, one elaborates the other consistently, or they are
+about different events/subjects that merely share a person, place, time or
+wording. Nothing a lawyer could use. This is the normal, matching case and
+is filtered out - it is NOT a false positive, because no contradiction was
+ever plausible.
 
 A question is not evidence. "No comment", "I could not say", "I do not
 recall", and "I would not swear to that" are refusals or memory failures,
-not denials of fact. Never classify one of those as DIRECT.
+not denials of fact. Never classify one of those as DIRECT; if they are the
+only thing linking a pair, the pair is MATCHING.
 
 Agency conflicts are DIRECT. "I hit him" against "he hit me", "I stopped
 the pour" against "the building officer stopped us", and "I signed the
@@ -142,15 +156,17 @@ Decide as a lawyer would: would this be usable at trial to impeach the
 witness? When torn between DIRECT and INFERENTIAL, choose INFERENTIAL.
 When in doubt between a real conflict and imprecision, ask whether the
 difference changes the material story - if not, it is FALSE_POSITIVE.
-NEVER output a numeric confidence, probability, or score.
+If there is no difference worth mentioning, it is MATCHING. NEVER output a
+numeric confidence, probability, or score.
 
 Answer the three verdict fields BEFORE choosing "type": name the shared
 fact, decide whether a realistic scenario lets both statements be true at
 once, and decide whether the incompatibility is visible on the face of the
 statements or takes a step of reasoning. The type must follow from your
-own verdicts, never contradict them: same fact + not both true + on the
-face = direct; same fact + not both true + needs a step = inferential;
-both true (or different events) = false_positive."""
+own verdicts, never contradict them: no shared fact or no difference =
+matching; same fact + not both true + on the face = direct; same fact + not
+both true + needs a step = inferential; same fact + both true only because
+of rounding or hedging = false_positive."""
 
 CLASSIFY_PROMPT = """You are classifying one candidate conflict between two sworn statements
 from the SAME witness, taken at different deposition sessions.
@@ -171,7 +187,7 @@ Return ONLY JSON:
 {{"same_fact": "yes"|"no",
   "both_true_possible": "yes"|"no",
   "visible_on_face": "yes"|"no",
-  "type": "direct"|"inferential"|"false_positive",
+  "type": "direct"|"inferential"|"false_positive"|"matching",
   "conflict_point": "<one sentence naming the fact in conflict>",
   "explanation": "<2-4 sentences, quoting the exact conflicting words>",
   "quote_a": "<short verbatim quote from the SESSION 1 answer>",
@@ -193,7 +209,7 @@ Return ONLY a JSON array with exactly one object per item, in item order:
    "same_fact": "yes"|"no",
    "both_true_possible": "yes"|"no",
    "visible_on_face": "yes"|"no",
-   "type": "direct"|"inferential"|"false_positive",
+   "type": "direct"|"inferential"|"false_positive"|"matching",
    "conflict_point": "<one sentence naming the fact in conflict>",
    "explanation": "<2-4 sentences, quoting the exact conflicting words>",
    "quote_a": "<short verbatim quote from the SESSION 1 answer>",
@@ -228,7 +244,7 @@ Proposed shared fact: {fact}
 
 Q1 SAME FACT - Do both statements speak to the same fact (same act, time,
 place, count, or actor)? If they are about different events that merely
-sound alike, answer "no".
+sound alike, answer "no" - that pair is matching, filtered out.
 Q2 BOTH TRUE - Is there any realistic scenario in which BOTH statements
 are true at once? "Around 8" and "8:05" can both be true; "I left before
 three" and "I was still there at 3:30" cannot.
@@ -242,7 +258,12 @@ about 25%)?
 
 Rules:
 - A question, "no comment", "I do not recall", or "I could not say" is not
-  evidence and cannot support any type except false_positive.
+  evidence and cannot support a conflict; if it is the only link, the pair
+  is matching.
+- If the two statements agree, repeat, or consistently elaborate the same
+  account, the pair is matching - filtered out, not a false positive.
+- false_positive is reserved for a pair about the SAME event whose only
+  difference is rounding or hedging within ordinary recollection.
 - Agency conflicts ("I signed" vs "no, verbal"; "I hit him" vs "he hit me")
   are DIRECT when they assign incompatible actors to the same act.
 - A blanket absence claim ("nobody else") against a later account of a
@@ -250,12 +271,17 @@ Rules:
 - direct and inferential are both usable at trial; never stretch imprecision
   into a conflict, and never shrink a real conflict into imprecision.
 
+Choosing between the two non-conflict types: matching means the statements
+never conflicted (they agree, or they concern different events);
+false_positive means they describe the same event and differ only by an
+estimate. Do not send an agreeing pair to false_positive.
+
 Return ONLY JSON:
 {{"same_fact": "yes"|"no",
   "both_true_possible": "yes"|"no",
   "visible_on_face": "yes"|"no",
   "is_imprecision": "yes"|"no",
-  "type": "direct"|"inferential"|"false_positive"}}"""
+  "type": "direct"|"inferential"|"false_positive"|"matching"}}"""
 
 ADJUDICATE_PROMPT = """Two independent analyses of the same candidate conflict between sworn
 statements from ONE witness disagreed. You are the tie-breaker. Read the two
@@ -280,15 +306,16 @@ read the record correctly, give your own.
 
 Rules: a denial against an affirmation of the same fact is direct; an
 incompatibility that only appears when you connect the statements is
-inferential; estimates or hedges about the same event, and statements about
-different events, are false_positive. Never dismiss a real conflict because
-both statements could be true in some contrived scenario.
+inferential; estimates or hedges about the same event are false_positive;
+statements that agree, repeat, or concern different events are matching
+(no conflict at all). Never dismiss a real conflict because both statements
+could be true in some contrived scenario.
 
 Return ONLY JSON:
 {{"same_fact": "yes"|"no",
   "both_true_possible": "yes"|"no",
   "visible_on_face": "yes"|"no",
-  "type": "direct"|"inferential"|"false_positive",
+  "type": "direct"|"inferential"|"false_positive"|"matching",
   "conflict_point": "<one sentence naming the fact in conflict>",
   "explanation": "<2-4 sentences, quoting the exact conflicting words>",
   "quote_a": "<short verbatim quote from the SESSION 1 answer>",
@@ -500,6 +527,13 @@ async def _pair_candidates(transcripts: list[Transcript], assertions: dict,
                 logger.debug("pairing ignored unknown pair %r/%r", a, b)
         progress(detail=f"{len(candidates)} candidate conflicts")
 
+    added = _near_value_candidates(assertions, seen)
+    if added:
+        stats["near_value_pairs"] = len(added)
+        logger.info("added %d near-value candidate pairs the pairing pass "
+                    "missed", len(added))
+        candidates.extend(added)
+
     if stats["llm_failures"] and PIPELINE_STRICT:
         raise RuntimeError(
             f"Cross-session pairing failed in {stats['llm_failures']} of "
@@ -507,6 +541,41 @@ async def _pair_candidates(transcripts: list[Transcript], assertions: dict,
             "check the backend and data/sworn.log, or set PIPELINE_STRICT=0 "
             "to allow partial output.")
     return candidates
+
+
+def _near_value_candidates(assertions: dict, seen: set[tuple[str, str]],
+                           cap: int | None = None) -> list[dict]:
+    """Deterministic sweep for near-miss times and quantities.
+
+    Model screening is inclusive but not exhaustive: a hedged time against a
+    precise one, or 20 tablets against 22, is often left off the list entirely,
+    so a real imprecision pair is never seen by the classifier. This pass pairs
+    cross-session assertions whose times are within 15 minutes or whose like
+    quantities are within 25%, skipping anything already paired, questions and
+    non-answers. The classifier still decides the verdict.
+    """
+    limit = NEAR_VALUE_CAP if cap is None else cap
+    ids = sorted(assertions)
+    added: list[dict] = []
+    for x, id_a in enumerate(ids):
+        a = assertions[id_a]
+        for id_b in ids[x + 1:]:
+            if len(added) >= limit:
+                return added
+            b = assertions[id_b]
+            if a["transcript"] == b["transcript"] or (id_a, id_b) in seen:
+                continue
+            if is_question(a["claim"]) or is_question(b["claim"]) \
+                    or is_non_answer(a["claim"]) \
+                    or is_non_answer(b["claim"]):
+                continue
+            fact = near_value_fact(a["claim"], b["claim"])
+            if not fact:
+                continue
+            seen.add((id_a, id_b))
+            added.append({"a": a, "b": b, "why": "rule: near-miss value",
+                          "fact": fact})
+    return added
 
 
 def _classify_contexts(candidates: list[dict],
@@ -542,6 +611,14 @@ _TYPE_ALIASES = {
     "false positive": "false_positive",
     "imprecision": "false_positive",
     "fp": "false_positive",
+    "matching": "matching",
+    "match": "matching",
+    "consistent": "matching",
+    "consistency": "matching",
+    "agreement": "matching",
+    "corroborating": "matching",
+    "no_conflict": "matching",
+    "filtered": "matching",
 }
 
 
@@ -774,7 +851,7 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
                         res = None
                 if _valid_classification(res):
                     fresh = _assemble_finding(res, ctx)
-                    new_type = fresh["type"]
+                    new_type = _settle_type([f["type"], b_type], fresh["type"])
                 else:
                     new_type = _conservative_type([f["type"], b_type])
                     fresh = None
@@ -880,7 +957,7 @@ async def _classify(candidates: list[dict], transcripts: list[Transcript],
                         res = None
                 if _valid_classification(res):
                     fresh = _assemble_finding(res, ctx)
-                    new_type = fresh["type"]
+                    new_type = _settle_type([f["type"], b_type], fresh["type"])
                 else:
                     new_type = _conservative_type([f["type"], b_type])
                     fresh = None
@@ -921,7 +998,8 @@ def _dedupe(findings: list[dict]) -> list[dict]:
     assertion text instead, keep the strongest label, and preserve every
     source citation on the surviving card.
     """
-    severity = {"direct": 2, "inferential": 1, "false_positive": 0}
+    severity = {"direct": 2, "inferential": 1, "false_positive": 0,
+                "matching": -1}
 
     def norm(text: str) -> str:
         return re.sub(r"[^a-z0-9:]+", " ", (text or "").lower()).strip()
@@ -1047,19 +1125,43 @@ def _dispute_context(f: dict, transcripts: list[Transcript]) -> dict:
     }
 
 
+def _settle_type(seen: list[str], adjudicated: str | None) -> str:
+    """Final type after adjudication, with dismissal made impossible.
+
+    `matching` means the pair shares no fact at all. If either independent
+    pass asserted a conflict, one adjudicator saying "no shared fact" must
+    not erase it: the disagreement is settled between the conflict types by
+    the conservative fallback. Measured failure this prevents - an
+    inferential conflict ("only learned at end of shift" against a 15:40 call
+    reporting the overflow) disappearing because the tie-breaker chose
+    matching.
+    """
+    if adjudicated is None:
+        return _conservative_type(seen)
+    if adjudicated == "matching" and any(t in ("direct", "inferential")
+                                         for t in seen):
+        return _conservative_type(seen)
+    return adjudicated
+
+
 def _conservative_type(types: list[str]) -> str:
     """Fallback when a disputed pair cannot be re-classified.
 
-    A conflict typed false_positive somewhere and direct/inferential
+    A conflict typed false_positive/matching somewhere and direct/inferential
     elsewhere stays a conflict (never dismiss a real conflict); a
-    direct/inferential disagreement falls to inferential, the type that
-    does not overstate what is visible on the face of the statements.
+    direct/inferential disagreement falls to inferential, the type that does
+    not overstate what is visible on the face of the statements. Between the
+    two non-conflict types, false_positive is kept because it records that the
+    pair at least described the same event.
     """
-    s = set(types) - {"false_positive"}
+    s = set(types) - {"false_positive", "matching"}
     if len(s) == 2:
         return "inferential"
-    return "direct" if "direct" in s else (
-        "inferential" if "inferential" in s else "false_positive")
+    if "direct" in s:
+        return "direct"
+    if "inferential" in s:
+        return "inferential"
+    return "false_positive"
 
 
 async def _reclassify_disputes(findings: list[dict],
@@ -1124,6 +1226,27 @@ async def _reclassify_disputes(findings: list[dict],
         f["type_reviewed"] = True
 
     await asyncio.gather(*[one(f) for f in disputed])
+
+
+def _bucket(classified: list[dict]) -> dict[str, list[dict]]:
+    """Split scored findings into the three audiences a lawyer needs.
+
+    findings  - direct/inferential conflicts, ranked by score.
+    dismissed - false positives: the pair described the same event and the
+                only difference was imprecision.
+    filtered  - matching: the statements agree, repeat, or concern different
+                events. No contradiction was ever plausible; this is normal,
+                not a false positive, and it is kept out of the lawyer's way.
+    """
+    def ranked(types: tuple[str, ...]) -> list[dict]:
+        return sorted((f for f in classified if f["type"] in types),
+                      key=lambda f: -f["score"])
+
+    return {
+        "findings": ranked(("direct", "inferential")),
+        "dismissed": ranked(("false_positive",)),
+        "filtered": ranked(("matching",)),
+    }
 
 
 def _cap_candidates(candidates: list[dict], cap: int) -> list[dict]:
@@ -1238,12 +1361,10 @@ async def run_analysis(transcripts: list[Transcript],
     progress("verify", "Re-verifying disputed classifications")
     await _reclassify_disputes(classified, transcripts, progress, sem, stats)
 
-    findings = sorted(
-        (f for f in classified if f["type"] != "false_positive"),
-        key=lambda f: -f["score"])
-    dismissed = sorted(
-        (f for f in classified if f["type"] == "false_positive"),
-        key=lambda f: -f["score"])
+    buckets = _bucket(classified)
+    findings = buckets["findings"]
+    dismissed = buckets["dismissed"]
+    filtered = buckets["filtered"]
 
     llm_after = llm.call_stats()
     elapsed = round(time.time() - t0, 1)
@@ -1259,6 +1380,7 @@ async def run_analysis(transcripts: list[Transcript],
         "sessions": len(transcripts),
         "findings": len(findings),
         "dismissed": len(dismissed),
+        "filtered": len(filtered),
         "overrides": overrides,
         "elapsed_s": elapsed,
         "strict": PIPELINE_STRICT,
@@ -1269,5 +1391,6 @@ async def run_analysis(transcripts: list[Transcript],
     return {
         "findings": findings,
         "dismissed": dismissed,
+        "filtered": filtered,
         "stats": summary,
     }

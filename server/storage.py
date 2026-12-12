@@ -112,6 +112,7 @@ def list_sessions() -> list[dict]:
             "dates": [t.get("date") for t in transcripts],
             "findings": len(result.get("findings", [])),
             "dismissed": len(result.get("dismissed", [])),
+            "filtered": len(result.get("filtered", [])),
             "confirmed": sum(1 for d in reviews.values() if d == "confirm"),
             "triaged": len(reviews),
             "stats": result.get("stats", {}),
