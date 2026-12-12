@@ -364,7 +364,12 @@ def _extract_json(text: str) -> Any:
 # ------------------------------------------------------------ claude cli
 
 def _call_cli(prompt: str, system: str, model: str) -> str:
-    cmd = ["claude", "-p", "--output-format", "json"]
+    # --strict-mcp-config: batch calls never use MCP tools, and skipping the
+    # user's MCP servers cuts the CLI's fixed per-call startup from ~4.6s
+    # to ~2.3s (measured, claude 2.1.346). The prompt and reply are
+    # unchanged - this only removes dead startup work.
+    cmd = ["claude", "-p", "--output-format", "json",
+           "--strict-mcp-config"]
     if model:
         cmd += ["--model", model]
     full_prompt = f"{system}\n\n{prompt}" if system else prompt
