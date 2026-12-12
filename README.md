@@ -4,6 +4,8 @@ Cross-session deposition review. Add two or more sworn transcripts from the
 same witness; Sworn finds direct and inferential contradictions, sets aside
 ordinary imprecision, and cites both passages behind every finding.
 
+<img width="3320" height="2064" alt="Sworn review workspace" src="https://github.com/user-attachments/assets/c5318edb-fa79-4f47-82a2-4e1850f4b394" />
+
 ## Run
 
 ```bash
