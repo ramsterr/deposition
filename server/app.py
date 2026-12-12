@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import llm, storage
+from . import llm, settings, storage
 from .parser import parse_transcript
 from .pipeline import run_analysis
 
@@ -55,6 +55,13 @@ class ReviewIn(BaseModel):
     decision: str | None = None  # 'confirm' | 'dismiss' | None (clear)
 
 
+class SettingsIn(BaseModel):
+    backend: str | None = Field(default=None, max_length=20)
+    claude: dict | None = None
+    anthropic: dict | None = None
+    opencode: dict | None = None
+
+
 def _safe_name(name: str) -> str:
     base = os.path.basename(name)
     base = re.sub(r"\.(txt|text)$", "", base, flags=re.I)
@@ -92,8 +99,38 @@ def _default_title(transcripts) -> str:
 
 @app.get("/api/health")
 async def health():
-    backend = llm.backend_name()
-    return {"ok": backend != "none", "backend": backend}
+    state = llm.describe()
+    return {"ok": bool(state.get("ok")), "backend": state.get("label", "none"),
+            "state": state}
+
+
+def _settings_view() -> dict:
+    return {"settings": settings.redacted(), "effective": llm.describe(),
+            "env": settings.env_flags()}
+
+
+@app.get("/api/settings")
+async def get_settings():
+    return _settings_view()
+
+
+@app.put("/api/settings")
+async def put_settings(body: SettingsIn):
+    try:
+        settings.save(body.model_dump(exclude_none=True))
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    return _settings_view()
+
+
+@app.post("/api/settings/test")
+async def test_settings():
+    return await asyncio.to_thread(llm.probe)
+
+
+@app.get("/api/models")
+async def list_models(backend: str = ""):
+    return await asyncio.to_thread(llm.list_models, backend)
 
 
 @app.get("/api/sample-files")
