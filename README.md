@@ -15,21 +15,65 @@ passed through from the model — with a per-finding breakdown you can read in o
 
 ---
 
-## Run it
+## Run it in one command
+
+Copy this line and paste it into a terminal — clone, install, build, and launch in one go:
 
 ```bash
-npm start
+git clone -b courtroom-ui https://github.com/ramsterr/deposition.git && cd deposition && npm start
 ```
 
-That single command installs dependencies, builds the frontend, and starts the server on
-**http://localhost:3000**. If port 3000 is already taken (by another dev server), it
-automatically slides to the next free port and prints the exact URL — you never end up
-looking at the wrong app. Click **“Load the demo case”** to see three seeded depositions
-(the Colvin matter) analyzed immediately — it covers all three types.
+That single command clones the repository, installs the Node dependencies, builds the
+frontend, starts the server, and opens the app at **http://localhost:3000**. If port 3000 is
+already taken by another dev server, it automatically slides to the next free port and opens
+the exact URL — you never end up looking at the wrong app. Press **Ctrl+C** in the terminal to
+stop it.
 
-Requirements: Node 18+. No database, no Docker. Latency: candidate pairs are batched
-(8 per call) and classified **5 batches in parallel**; an LLM outage degrades to
-heuristic-only mode instead of failing the analysis.
+Requirements: **Node 18+**, **npm**, and **git**. No database, no Docker, and no API key —
+with an empty configuration the app runs in heuristic-only mode. Click **“Load the demo
+case”** to see three seeded depositions (the Colvin matter) analyzed immediately; it covers
+all three types.
+
+> Already cloned? Just run `npm start` from the repository root. To use `main` after the
+> branch is merged, drop `-b courtroom-ui` from the clone command.
+
+Latency: candidate pairs are batched (8 per call) and classified **5 batches in parallel**;
+an LLM outage degrades to heuristic-only mode instead of failing the analysis.
+
+---
+
+## Screens
+
+The four screens follow the review flow, from opening a matter to reopening the record later.
+
+### 1. Open a review
+
+Matter details and two or more transcripts — paste them or upload `.txt`, `.md`, or `.pdf`.
+
+![CrossCheck review setup](docs/screenshots/01-review-setup.png)
+
+### 2. Watch the pipeline
+
+Chunking, cross-transcript retrieval, classification, and local scoring stream live.
+
+![CrossCheck pipeline progress](docs/screenshots/02-pipeline-progress.png)
+
+### 3. Read the findings
+
+Typed findings with confidence meters, side-by-side passages, highlighted decisive language,
+and one-click score arithmetic. False positives and consistent pairs stay in collapsed,
+auditable drawers.
+
+![CrossCheck findings](docs/screenshots/03-findings.png)
+
+### 4. Reopen past sessions
+
+Every completed run lands on the docket with its counts, provider mode, and source documents,
+so the record survives tab closes and server restarts.
+
+![CrossCheck past sessions](docs/screenshots/04-past-sessions.png)
+
+---
 
 ### Configure an LLM provider
 
