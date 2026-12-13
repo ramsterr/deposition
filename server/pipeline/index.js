@@ -194,6 +194,9 @@ export async function runAnalysis(kase, { complete, onProgress }) {
     caseName: kase.name,
     witness: kase.witness,
     createdAt: new Date().toISOString(),
+    // Keep the source transcripts with the result so the document reader and
+    // archived sessions can show the exact text the engine reasoned over.
+    docs: kase.docs.map(({ id, name, text }) => ({ id, name, text })),
     mode,
     provider: mode === 'llm' ? { id: provider.id, label: provider.label, detail: provider.detail } : null,
     findings,

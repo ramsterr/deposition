@@ -1,45 +1,14 @@
 import React, { useState } from 'react';
-
-const TYPE_META = {
-  direct: { label: 'Direct', cls: 'type-direct', blurb: 'Flatly opposed statements — cannot both be true on their face.' },
-  inferential: { label: 'Inferential', cls: 'type-inferential', blurb: 'Fine alone, impossible together — needs a short chain of reasoning.' },
-  false_positive: { label: 'False positive', cls: 'type-fp', blurb: 'Looked like a clash, but rounding, hedging, or imprecision dissolves it.' },
-  consistent: { label: 'Consistent', cls: 'type-consistent', blurb: 'Same fact said the same way — the witness did not change the story.' },
-};
-
-function band(conf) {
-  if (conf >= 75) return 'High';
-  if (conf >= 50) return 'Moderate';
-  return 'Low';
-}
-
-function confidenceClass(conf) {
-  if (conf >= 75) return 'conf-high';
-  if (conf >= 50) return 'conf-moderate';
-  return 'conf-low';
-}
-
-function fmtPoints(p) {
-  const n = Number(p);
-  const sign = n > 0 ? '+' : n < 0 ? '−' : '';
-  return `${sign}${Math.abs(n).toFixed(1)}`;
-}
-
-function Highlighted({ text, keyPhrase }) {
-  if (!keyPhrase) return <>{text}</>;
-  const norm = (s) => s.replace(/\s+/g, ' ').trim();
-  const idx = norm(text).toLowerCase().indexOf(norm(keyPhrase).toLowerCase());
-  if (idx === -1) return <>{text}</>;
-  const before = norm(text).slice(0, idx);
-  const after = norm(text).slice(idx + norm(keyPhrase).length);
-  return (
-    <>
-      {before}
-      <mark>{keyPhrase}</mark>
-      {after}
-    </>
-  );
-}
+import DocumentReader from './DocumentReader.jsx';
+import {
+  TYPE_META,
+  TypeChip,
+  ConfidenceMeter,
+  BreakdownTable,
+  Highlighted,
+  fmtPoints,
+} from './FindingBits.jsx';
+import { GavelIcon, LawBookIcon, ScalesIcon, OrnamentRule } from './LegalIcons.jsx';
 
 function PassagePanel({ passage, side }) {
   return (
@@ -57,58 +26,21 @@ function PassagePanel({ passage, side }) {
   );
 }
 
-function ConfidenceMeter({ conf, type }) {
-  return (
-    <div className={`conf ${confidenceClass(conf)}`}>
-      <div className="conf-bar" role="img" aria-label={`Confidence ${conf} of 100`}>
-        <div className="conf-fill" style={{ width: `${conf}%` }} />
-      </div>
-      <span className="conf-num">{conf}<span className="conf-frac">/100</span></span>
-      <span className="conf-band">{band(conf)}</span>
-    </div>
-  );
-}
-
-function BreakdownTable({ breakdown }) {
-  return (
-    <table className="breakdown">
-      <thead>
-        <tr>
-          <th>Feature</th>
-          <th>Evidence</th>
-          <th className="num">Contribution</th>
-        </tr>
-      </thead>
-      <tbody>
-        {breakdown.map((row, i) => (
-          <tr key={i}>
-            <td className="feature-name">{row.feature}</td>
-            <td>{row.evidence}</td>
-            <td className={`num pts ${row.points > 0 ? 'pts-pos' : row.points < 0 ? 'pts-neg' : ''}`}>
-              {fmtPoints(row.points)}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function FindingCard({ entry, dismissed }) {
+function FindingCard({ entry, dismissed, onOpenDocument }) {
   const [open, setOpen] = useState(false);
   const meta = TYPE_META[entry.type];
-  const spineClass = entry.type === 'inferential' ? 'inferential-spine' : '';
   return (
-    <article className={`finding ${dismissed ? 'finding-dismissed' : ''} ${spineClass}`}>
+    <article
+      className={`finding ${dismissed ? 'finding-dismissed' : ''} ${
+        entry.type === 'inferential' ? 'inferential-spine' : ''
+      }`}
+    >
       <div className="finding-head">
         <div className="finding-title">
-          <span className={`chip ${meta.cls}`}>
-            <span className="chip-dot" aria-hidden="true" />
-            {meta.label}
-          </span>
+          <TypeChip type={entry.type} />
           <h3 className="finding-subject">{entry.subject}</h3>
         </div>
-        <ConfidenceMeter conf={entry.confidence} type={entry.type} />
+        <ConfidenceMeter conf={entry.confidence} />
       </div>
 
       <div className="passage-grid">
@@ -139,8 +71,16 @@ function FindingCard({ entry, dismissed }) {
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {open ? 'Hide' : 'Why this score?'}
+          {open ? 'Hide score arithmetic' : 'Why this score?'}
         </button>
+        {onOpenDocument && (
+          <button
+            className="btn btn-ghost btn-small"
+            onClick={() => onOpenDocument(entry.passageA.docId)}
+          >
+            Read in context
+          </button>
+        )}
         {dismissed && (
           <span className="muted dismissal-tag">
             {entry.type === 'consistent'
@@ -150,16 +90,16 @@ function FindingCard({ entry, dismissed }) {
         )}
       </div>
       {open && (
-        <div className="breakdown-wrap">
-          {dismissed && (
-            <p className="muted breakdown-note">
-              This number is the system’s confidence in the <em>dismissal</em>, built from the
-              same local features.
-            </p>
-          )}
-          <BreakdownTable breakdown={entry.breakdown} />
-        </div>
+        <BreakdownTable
+          breakdown={entry.breakdown}
+          note={
+            dismissed
+              ? 'This number is confidence in the dismissal, built from the same local features.'
+              : null
+          }
+        />
       )}
+      <span className="visually-hidden">{meta.label}</span>
     </article>
   );
 }
@@ -170,31 +110,38 @@ function StatCard({ count, type }) {
     <div className={`stat ${meta.cls}`}>
       <div className="stat-count">{count}</div>
       <div className="stat-label">
-        <span className={`chip ${meta.cls}`}>
-          <span className="chip-dot" aria-hidden="true" />
-          {meta.label}
-        </span>
+        <TypeChip type={type} />
         <p className="stat-blurb">{meta.blurb}</p>
       </div>
     </div>
   );
 }
 
-export default function ResultsView({ result, onNewCase }) {
+export default function ResultsView({ result, onNewCase, onBackToSessions }) {
   const [filter, setFilter] = useState('all');
   const [showDismissed, setShowDismissed] = useState(false);
   const [showFiltered, setShowFiltered] = useState(false);
+  const [tab, setTab] = useState('findings');
 
   const direct = result.findings.filter((f) => f.type === 'direct');
   const inferential = result.findings.filter((f) => f.type === 'inferential');
   const falsePositives = result.falsePositives || [];
   const filtered = result.filtered || [];
+  const docs = result.docs || [];
   const shown =
     filter === 'direct' ? direct : filter === 'inferential' ? inferential : result.findings;
 
+  const openDocument = (docId) => {
+    setTab('documents');
+    window.setTimeout(() => {
+      const el = document.querySelector(`.doc-side-btn[data-doc-id="${CSS.escape(docId || '')}"]`);
+      el?.click();
+    }, 50);
+  };
+
   const exportReport = () => {
     const lines = [
-      `CrossCheck — contradiction report`,
+      'CrossCheck — contradiction report',
       `Case: ${result.caseName}`,
       `Witness: ${result.witness}`,
       `Generated: ${new Date(result.createdAt).toLocaleString()}`,
@@ -216,7 +163,9 @@ export default function ResultsView({ result, onNewCase }) {
         `  A (${e.passageA.docName} ${e.passageA.ref}): ${e.passageA.text.replace(/\s+/g, ' ')}`,
         `  B (${e.passageB.docName} ${e.passageB.ref}): ${e.passageB.text.replace(/\s+/g, ' ')}`,
         `  Note: ${e.rationale}`,
-        `  Score breakdown: ${e.breakdown.map((r) => `${r.feature} ${fmtPoints(r.points)} (${r.evidence})`).join('; ')}`,
+        `  Score breakdown: ${e.breakdown
+          .map((r) => `${r.feature} ${fmtPoints(r.points)} (${r.evidence})`)
+          .join('; ')}`,
         '',
       ].join('\n');
     for (const e of result.findings) lines.push(renderEntry(e, ''));
@@ -235,8 +184,21 @@ export default function ResultsView({ result, onNewCase }) {
 
   return (
     <div className="results">
+      {onBackToSessions && (
+        <button className="back-link" onClick={onBackToSessions}>
+          ← Back to past sessions
+        </button>
+      )}
+
       <div className="results-head">
         <div>
+          <span className="eyebrow">
+            Review record · {new Date(result.createdAt).toLocaleDateString(undefined, {
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric',
+            })}
+          </span>
           <h1>{result.caseName}</h1>
           <p className="muted">
             Witness: {result.witness} · {result.meta.docs} transcripts ·{' '}
@@ -245,109 +207,158 @@ export default function ResultsView({ result, onNewCase }) {
             {result.mode === 'llm' && result.provider
               ? ` · ${result.provider.label}: ${result.provider.detail}`
               : result.mode === 'heuristic-fallback'
-                ? ` · heuristic fallback — LLM unavailable${result.meta.llmError ? ` (${result.meta.llmError})` : ''}`
+                ? ` · heuristic fallback — LLM unavailable${
+                    result.meta.llmError ? ` (${result.meta.llmError})` : ''
+                  }`
                 : ' · heuristic-only mode (no LLM configured)'}
           </p>
         </div>
         <div className="results-actions">
           <button className="btn btn-ghost" onClick={exportReport}>
-            ⤓ Export report
+            Export report
           </button>
           <button className="btn btn-primary" onClick={onNewCase}>
+            <GavelIcon size={16} strokeWidth={2.2} />
             New case
           </button>
         </div>
       </div>
 
-      <div className="stat-row">
-        <StatCard count={direct.length} type="direct" />
-        <StatCard count={inferential.length} type="inferential" />
-        <StatCard count={falsePositives.length} type="false_positive" />
-        <StatCard count={filtered.length} type="consistent" />
-      </div>
-
-      <div className="filter-row">
-        <span className="muted">Showing</span>
-        {[
-          ['all', `All findings (${result.findings.length})`],
-          ['direct', `Direct (${direct.length})`],
-          ['inferential', `Inferential (${inferential.length})`],
-        ].map(([id, label]) => (
-          <button
-            key={id}
-            className={`filter-chip ${filter === id ? 'filter-on' : ''}`}
-            onClick={() => setFilter(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="findings-list">
-        {shown.length === 0 && (
-          <div className="card empty-state">
-            No findings in this category. Either the witness was consistent here, or the
-            transcripts don’t overlap on enough shared facts to compare.
-          </div>
-        )}
-        {shown.map((entry) => (
-          <FindingCard key={entry.id} entry={entry} />
-        ))}
-      </div>
-
-      <section className="dismissed-section">
+      <div className="results-tabs" role="tablist" aria-label="Result views">
         <button
-          className="dismissed-toggle"
-          aria-expanded={showDismissed}
-          onClick={() => setShowDismissed(!showDismissed)}
+          role="tab"
+          aria-selected={tab === 'findings'}
+          className={`results-tab ${tab === 'findings' ? 'tab-on' : ''}`}
+          onClick={() => setTab('findings')}
         >
-          <span>
-            Dismissed as false positives — {falsePositives.length}
-            <span className="muted"> (looked like a clash; it dissolves under scrutiny)</span>
-          </span>
-          <span className="dismissed-caret" aria-hidden="true">{showDismissed ? '⌃' : '⌄'}</span>
+          <ScalesIcon size={17} strokeWidth={2.2} />
+          Findings
+          <span className="tab-count">{result.findings.length}</span>
         </button>
-        {showDismissed && (
-          <div className="dismissed-list">
-            {falsePositives.length === 0 && (
-              <div className="card empty-state">Nothing was dismissed as a false positive for this case.</div>
-            )}
-            {falsePositives.map((entry) => (
-              <FindingCard key={entry.id} entry={entry} dismissed />
+        <button
+          role="tab"
+          aria-selected={tab === 'documents'}
+          className={`results-tab ${tab === 'documents' ? 'tab-on' : ''}`}
+          onClick={() => setTab('documents')}
+        >
+          <LawBookIcon size={17} strokeWidth={2.2} />
+          Documents
+          <span className="tab-count">{docs.length}</span>
+        </button>
+      </div>
+
+      {tab === 'findings' ? (
+        <div role="tabpanel" aria-label="Findings">
+          <div className="stat-row">
+            <StatCard count={direct.length} type="direct" />
+            <StatCard count={inferential.length} type="inferential" />
+            <StatCard count={falsePositives.length} type="false_positive" />
+            <StatCard count={filtered.length} type="consistent" />
+          </div>
+
+          <div className="filter-row">
+            <span className="muted">Showing</span>
+            {[
+              ['all', `All findings (${result.findings.length})`],
+              ['direct', `Direct (${direct.length})`],
+              ['inferential', `Inferential (${inferential.length})`],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                className={`filter-chip ${filter === id ? 'filter-on' : ''}`}
+                onClick={() => setFilter(id)}
+              >
+                {label}
+              </button>
             ))}
           </div>
-        )}
-      </section>
 
-      <section className="dismissed-section">
-        <button
-          className="dismissed-toggle"
-          aria-expanded={showFiltered}
-          onClick={() => setShowFiltered(!showFiltered)}
-        >
-          <span>
-            Filtered — consistent, no contradiction — {filtered.length}
-            <span className="muted"> (the witness said the same thing both times)</span>
-          </span>
-          <span className="dismissed-caret" aria-hidden="true">{showFiltered ? '⌃' : '⌄'}</span>
-        </button>
-        {showFiltered && (
-          <div className="dismissed-list">
-            {filtered.length === 0 && (
-              <div className="card empty-state">No consistent pairs were filtered for this case.</div>
+          <div className="findings-list">
+            {shown.length === 0 && (
+              <div className="card empty-state">
+                No findings in this category. Either the witness was consistent here, or the
+                transcripts don’t overlap on enough shared facts to compare.
+              </div>
             )}
-            {filtered.map((entry) => (
-              <FindingCard key={entry.id} entry={entry} dismissed />
+            {shown.map((entry) => (
+              <FindingCard
+                key={entry.id}
+                entry={entry}
+                onOpenDocument={docs.length ? openDocument : null}
+              />
             ))}
           </div>
-        )}
-      </section>
 
-      <p className="muted methodology">
-        Confidence scores are produced by CrossCheck’s local rules (topic overlap, negation
-        contrast, value conflicts, hedging, classifier agreement) — the model contributes only
-        a categorical label and rationale, never a number.
-      </p>
+          <section className="dismissed-section">
+            <button
+              className="dismissed-toggle"
+              aria-expanded={showDismissed}
+              onClick={() => setShowDismissed(!showDismissed)}
+            >
+              <span>
+                Dismissed as false positives — {falsePositives.length}
+                <span className="muted"> (looked like a clash; it dissolves under scrutiny)</span>
+              </span>
+              <span className="dismissed-caret" aria-hidden="true">
+                {showDismissed ? '⌃' : '⌄'}
+              </span>
+            </button>
+            {showDismissed && (
+              <div className="dismissed-list">
+                {falsePositives.length === 0 && (
+                  <div className="card empty-state">
+                    Nothing was dismissed as a false positive for this case.
+                  </div>
+                )}
+                {falsePositives.map((entry) => (
+                  <FindingCard key={entry.id} entry={entry} dismissed />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="dismissed-section">
+            <button
+              className="dismissed-toggle"
+              aria-expanded={showFiltered}
+              onClick={() => setShowFiltered(!showFiltered)}
+            >
+              <span>
+                Filtered — consistent, no contradiction — {filtered.length}
+                <span className="muted"> (the witness said the same thing both times)</span>
+              </span>
+              <span className="dismissed-caret" aria-hidden="true">
+                {showFiltered ? '⌃' : '⌄'}
+              </span>
+            </button>
+            {showFiltered && (
+              <div className="dismissed-list">
+                {filtered.length === 0 && (
+                  <div className="card empty-state">
+                    No consistent pairs were filtered for this case.
+                  </div>
+                )}
+                {filtered.map((entry) => (
+                  <FindingCard key={entry.id} entry={entry} dismissed />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <div className="ornament-line methodology-ornament" aria-hidden="true">
+            <OrnamentRule />
+          </div>
+          <p className="muted methodology">
+            Confidence scores are produced by CrossCheck’s local rules (topic overlap, negation
+            contrast, value conflicts, hedging, classifier agreement) — the model contributes
+            only a categorical label and rationale, never a number.
+          </p>
+        </div>
+      ) : (
+        <div role="tabpanel" aria-label="Documents">
+          <DocumentReader result={result} />
+        </div>
+      )}
     </div>
   );
 }

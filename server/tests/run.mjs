@@ -313,6 +313,15 @@ ok('quote integrity: displayed passages are verbatim slices of the uploads', () 
   }
 });
 
+ok('result keeps source documents so the reader and archive stay auditable', () => {
+  assert.equal(heuristicResult.docs.length, colvin.docs.length);
+  for (const doc of colvin.docs) {
+    const carried = heuristicResult.docs.find((d) => d.id === doc.id);
+    assert.ok(carried, `source document ${doc.name} missing from result`);
+    assert.equal(carried.text, doc.text, 'archived source text differs from the upload');
+  }
+});
+
 ok('guardrail: the "8:05 vs around 8" pair is never a finding — filtered as consistent', () => {
   assert.ok(
     !heuristicResult.findings.some((e) => pairMatches(e, /8:05/, /around 8/)),

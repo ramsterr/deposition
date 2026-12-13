@@ -58,8 +58,33 @@ switches it at runtime.
 
 Every completed analysis is appended verbatim to `logs/runs.jsonl` (gitignored) and
 served back as `GET /api/runs` (summaries, newest first) and `GET /api/runs/:id` (full
-findings, both dismissed piles, quotes) — so a result can be inspected even after the
-browser tab that streamed it is closed.
+findings, both dismissed piles, quotes, **and the source transcripts**) — so a result can
+be inspected even after the browser tab that streamed it is closed. The source text is kept
+with the result so the document reader and archived sessions remain auditable. Like the
+findings, it stays on this machine and the log is gitignored.
+
+---
+
+## The courtroom interface
+
+The UI is built around a walnut-and-parchment courtroom motif: wood-grain top bar and
+footer, brass rules, legal seals, scales of justice, gavel, law book, and column marks drawn
+as inline SVG (no external assets, no icon-font dependency). The three finding types keep
+their semantic colours — oxblood for direct, amber for inferential, slate for false
+positives, muted brass-grey for consistent passages — so the theme never makes the evidence
+harder to read.
+
+- **Review** — the setup page keeps the whole flow on one screen: matter details, pasted or
+  uploaded transcripts, live pipeline progress, then findings sorted by confidence.
+- **Past sessions** — every completed run is listed on a docket with case, witness, date,
+  finding counts, and provider mode. Open a session to reopen the exact findings, score
+  arithmetic, dismissed piles, and source documents. Sessions survive tab closes and server
+  restarts because they are read from `logs/runs.jsonl`.
+- **Documents** — the reader shows each source transcript as the engine saw it, with every
+  compared passage highlighted by type. Click a highlight to inspect the rationale, the
+  counterpart passage, guardrails, and the full score arithmetic without leaving the
+  transcript. Highlight types can be toggled with the legend so a reader can isolate direct
+  contradictions or audit the dismissed material.
 
 ---
 
@@ -141,9 +166,15 @@ lawyer sees fewer, better flags. The LLM prompt teaches the same four-way taxono
 ### 6. UI
 A lawyer can use it without me in the room: paste or upload (.txt/.md/.pdf) two or more
 transcripts, hit **Find contradictions**, watch live pipeline progress, then read findings
-sorted by confidence — red/amber chips, side-by-side passages with the decisive words
+sorted by confidence — typed chips, side-by-side passages with the decisive words
 highlighted, one-click score explanations, and false positives collapsed out of sight but
-auditable. Everything exports to a plain-text report.
+auditable. A **Documents** tab reads the source transcripts with the engine's highlights and
+a counterpart inspector, and **Past sessions** reopens any run from the local docket.
+Everything exports to a plain-text report.
+
+The visual system is a courtroom wood-and-brass theme: walnut grain, aged parchment, brass
+ornaments, and hand-drawn legal symbols (scales, gavel, law book, docket) as inline SVG.
+The semantic colours stay distinct so theme and evidence never compete.
 
 ---
 
