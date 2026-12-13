@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { ScalesIcon, GavelIcon, LawBookIcon, DocketIcon, OrnamentRule } from './LegalIcons.jsx';
 
 const STAGES = [
-  { id: 'chunk', label: 'Chunking transcripts', icon: '⌗' },
-  { id: 'retrieve', label: 'Retrieving comparable passages', icon: '⇄' },
-  { id: 'classify', label: 'Classifying pairs', icon: '⚖' },
-  { id: 'score', label: 'Scoring & applying guardrails', icon: '✓' },
+  { id: 'chunk', label: 'Chunking transcripts', hint: 'Splitting Q&A into passages', Icon: LawBookIcon },
+  { id: 'retrieve', label: 'Retrieving comparable passages', hint: 'Cross-transcript candidate pairs', Icon: DocketIcon },
+  { id: 'classify', label: 'Classifying pairs', hint: 'Direct / inferential / false positive', Icon: GavelIcon },
+  { id: 'score', label: 'Scoring & applying guardrails', hint: 'Local rules, visible arithmetic', Icon: ScalesIcon },
 ];
 
 export default function ProgressPanel({ kase, events }) {
@@ -23,20 +24,33 @@ export default function ProgressPanel({ kase, events }) {
   return (
     <div className="progress-wrap">
       <div className="card progress-card">
+        <span className="eyebrow">Review in progress</span>
         <h2 className="progress-title">
-          Analyzing {kase?.docs?.length || ''} transcripts for “{kase?.name || 'your case'}”
+          Weighing {kase?.docs?.length || ''} transcripts for “{kase?.name || 'your case'}”
         </h2>
         <p className="muted">Witness: {kase?.witness || '—'}</p>
 
+        <div className="progress-ornament" aria-hidden="true">
+          <OrnamentRule />
+        </div>
+
         <ol className="stage-list">
-          {STAGES.map((s) => {
+          {STAGES.map((s, i) => {
             const done = reached.has(s.id) && s.id !== activeStage;
             const active = s.id === activeStage;
+            const { Icon } = s;
             return (
               <li key={s.id} className={`stage ${done ? 'done' : ''} ${active ? 'active' : ''}`}>
-                <span className="stage-icon" aria-hidden="true">{s.icon}</span>
-                <span className="stage-label">{s.label}</span>
-                {done && <span className="stage-check" aria-hidden="true">done</span>}
+                <span className="stage-marker" aria-hidden="true">
+                  {done ? '✓' : String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="stage-icon" aria-hidden="true">
+                  <Icon size={19} strokeWidth={2.2} />
+                </span>
+                <span className="stage-copy">
+                  <span className="stage-label">{s.label}</span>
+                  <span className="stage-hint">{s.hint}</span>
+                </span>
                 {active && <span className="stage-spinner" aria-hidden="true" />}
               </li>
             );
@@ -44,17 +58,23 @@ export default function ProgressPanel({ kase, events }) {
         </ol>
 
         <div className="progress-log" aria-live="polite">
-          {last ? <p className="progress-current">{last.detail}</p> : (
+          {last ? (
+            <p className="progress-current">{last.detail}</p>
+          ) : (
             <p className="muted">Starting pipeline…</p>
           )}
           <div className="progress-log-lines">
             {events.slice(0, -1).map((e, i) => (
-              <div className="log-line" key={i}>· {e.detail}</div>
+              <div className="log-line" key={i}>
+                · {e.detail}
+              </div>
             ))}
           </div>
         </div>
 
-        <p className="muted progress-elapsed">{elapsed}s elapsed — large cases stream progress live.</p>
+        <p className="muted progress-elapsed">
+          {elapsed}s elapsed — large cases stream progress live. The record stays open.
+        </p>
       </div>
     </div>
   );

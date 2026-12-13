@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { SealIcon, GavelIcon, DocketIcon, OrnamentRule, LawBookIcon } from './LegalIcons.jsx';
 
 let docCounter = 0;
 
@@ -7,7 +8,7 @@ function newDoc() {
   return { key: `doc-${docCounter}`, name: `Deposition ${docCounter}`, text: '', fileName: null };
 }
 
-export default function SetupForm({ provider, onCreate, onDemo }) {
+export default function SetupForm({ provider, onCreate, onDemo, onOpenArchive }) {
   const [caseName, setCaseName] = useState('');
   const [witness, setWitness] = useState('');
   const [docs, setDocs] = useState([newDoc(), newDoc()]);
@@ -47,7 +48,9 @@ export default function SetupForm({ provider, onCreate, onDemo }) {
       await onCreate({
         name: caseName.trim() || 'Untitled case',
         witness: witness.trim() || 'Unknown witness',
-        pastedDocs: docs.filter((d) => d.text.trim()).map((d) => ({ name: d.name.trim() || 'Pasted document', text: d.text })),
+        pastedDocs: docs
+          .filter((d) => d.text.trim())
+          .map((d) => ({ name: d.name.trim() || 'Pasted document', text: d.text })),
         files: files.map((f) => f.file),
       });
     } finally {
@@ -58,31 +61,58 @@ export default function SetupForm({ provider, onCreate, onDemo }) {
   return (
     <div className="setup">
       <section className="hero">
-        <h1>Catch the story changes.</h1>
-        <p>
-          Upload two or more transcripts from the same witness. CrossCheck retrieves every
-          comparable passage across depositions, has Claude classify each pair, then scores
-          it with local, explainable rules — separating <strong>direct contradictions</strong>,
-          <strong> inferential contradictions</strong>, and <strong>false positives</strong> a
-          lawyer should never see flagged as impeachment material.
-        </p>
-        <div className="hero-actions">
-          <button className="btn btn-primary" onClick={onDemo}>
-            Load the demo case
-          </button>
-          <span className="hero-hint">3 seeded depositions — see it work in seconds</span>
+        <div className="hero-copy">
+          <span className="eyebrow">Deposition review · on the record</span>
+          <h1>Catch the story changes.</h1>
+          <p>
+            Put two or more transcripts from the same witness side by side. CrossCheck weighs
+            every comparable passage, then separates <strong>direct contradictions</strong>,{' '}
+            <strong>inferential contradictions</strong>, and <strong>false positives</strong> a
+            lawyer should never see flagged as impeachment material.
+          </p>
+          <div className="hero-actions">
+            <button className="btn btn-primary btn-large" onClick={onDemo}>
+              <GavelIcon size={18} strokeWidth={2.2} />
+              Load the demo case
+            </button>
+            {onOpenArchive && (
+              <button className="btn btn-ghost" onClick={onOpenArchive}>
+                <DocketIcon size={17} strokeWidth={2.2} />
+                Past sessions
+              </button>
+            )}
+          </div>
+          <p className="hero-hint">
+            Three seeded depositions — see the whole record work in seconds.
+          </p>
+        </div>
+        <div className="hero-emblem" aria-hidden="true">
+          <SealIcon size={190} className="hero-seal" />
+          <span className="hero-emblem-caption">In evidentia, veritas</span>
         </div>
       </section>
 
+      <div className="ornament-line" aria-hidden="true">
+        <OrnamentRule />
+      </div>
+
       {noLLM && (
         <div className="banner banner-warn">
-          <strong>No LLM configured.</strong> {provider.active.hint} Until then, analyses will
-          run in <em>heuristic-only mode</em> using the local scoring rules — the demo still
-          works end to end.
+          <strong>No LLM configured.</strong> {provider.active.hint} Until then, analyses run in{' '}
+          <em>heuristic-only mode</em> using the local scoring rules — the demo still works end
+          to end.
         </div>
       )}
 
       <form className="card setup-card" onSubmit={handleSubmit}>
+        <div className="card-heading">
+          <div>
+            <span className="eyebrow">Matter details</span>
+            <h2>Open a review</h2>
+          </div>
+          <LawBookIcon size={30} className="card-heading-icon" />
+        </div>
+
         <div className="field-grid">
           <label className="field">
             <span className="field-label">Case name</span>
@@ -113,12 +143,20 @@ export default function SetupForm({ provider, onCreate, onDemo }) {
           {files.map((f) => (
             <div className="doc-card doc-file" key={f.key}>
               <div className="doc-file-head">
-                <span className="doc-file-icon" aria-hidden="true">▤</span>
+                <span className="doc-file-icon" aria-hidden="true">
+                  <LawBookIcon size={20} strokeWidth={2} />
+                </span>
                 <div className="doc-file-meta">
                   <div className="doc-file-name">{f.name}</div>
-                  <div className="muted">{f.file.name} · {Math.max(1, Math.round(f.file.size / 1024))} KB</div>
+                  <div className="muted">
+                    {f.file.name} · {Math.max(1, Math.round(f.file.size / 1024))} KB
+                  </div>
                 </div>
-                <button type="button" className="btn btn-ghost btn-small" onClick={() => removeFile(f.key)}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  onClick={() => removeFile(f.key)}
+                >
                   Remove
                 </button>
               </div>
@@ -160,8 +198,12 @@ export default function SetupForm({ provider, onCreate, onDemo }) {
           <button type="button" className="btn btn-ghost" onClick={addDoc}>
             + Add another pasted transcript
           </button>
-          <button type="button" className="btn btn-ghost" onClick={() => fileInput.current?.click()}>
-            ⤒ Upload transcript files (.txt, .md, .pdf)
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => fileInput.current?.click()}
+          >
+            Upload transcript files (.txt, .md, .pdf)
           </button>
           <input
             ref={fileInput}
@@ -178,10 +220,13 @@ export default function SetupForm({ provider, onCreate, onDemo }) {
 
         <div className="submit-row">
           <button type="submit" className="btn btn-primary btn-large" disabled={!canAnalyze}>
+            <GavelIcon size={18} strokeWidth={2.2} />
             {submitting ? 'Starting analysis…' : 'Find contradictions'}
           </button>
-          {totalDocs < 2 && (
+          {totalDocs < 2 ? (
             <span className="muted">Add at least two documents to compare.</span>
+          ) : (
+            <span className="muted">{totalDocs} documents ready for the record.</span>
           )}
         </div>
       </form>

@@ -31,6 +31,22 @@ export async function listModels() {
   return data.models || [];
 }
 
+/** Summaries of every analysis session kept on this server, newest first. */
+export async function listRuns() {
+  const res = await fetch('/api/runs');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Could not load past sessions.');
+  return { count: data.count || 0, runs: data.runs || [] };
+}
+
+/** Full archived record — findings, dismissed piles, and source documents. */
+export async function getRun(id) {
+  const res = await fetch(`/api/runs/${encodeURIComponent(id)}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Could not open that session.');
+  return data;
+}
+
 export async function loadDemo() {
   const res = await fetch('/api/demo', { method: 'POST' });
   if (!res.ok) throw new Error('Could not load the demo case.');

@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import apiRoutes from './routes.js';
 import { activeProvider, listProviders } from './llm.js';
@@ -55,7 +56,26 @@ function listen(port, attempt = 0) {
   │             or copy .env.example to .env and restart.
   └──────────────────────────────────────────────────────────┘
 `);
+    openBrowser(`http://localhost:${port}`);
   });
+}
+
+/** One-command launch: hand the URL to the desktop browser once the port is known. */
+function openBrowser(url) {
+  if (process.env.OPEN_BROWSER === '0') return;
+  const [cmd, args] =
+    process.platform === 'darwin'
+      ? ['open', [url]]
+      : process.platform === 'win32'
+        ? ['cmd', ['/c', 'start', '', url]]
+        : ['xdg-open', [url]];
+  try {
+    const child = spawn(cmd, args, { stdio: 'ignore', detached: true });
+    child.on('error', () => {});
+    child.unref();
+  } catch {
+    // Headless hosts without a browser: the URL is printed above.
+  }
 }
 
 listen(BASE_PORT);

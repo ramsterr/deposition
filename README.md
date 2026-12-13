@@ -15,21 +15,65 @@ passed through from the model — with a per-finding breakdown you can read in o
 
 ---
 
-## Run it
+## Run it in one command
+
+Copy this line and paste it into a terminal — clone, install, build, and launch in one go:
 
 ```bash
-npm start
+git clone -b courtroom-ui https://github.com/ramsterr/deposition.git && cd deposition && npm start
 ```
 
-That single command installs dependencies, builds the frontend, and starts the server on
-**http://localhost:3000**. If port 3000 is already taken (by another dev server), it
-automatically slides to the next free port and prints the exact URL — you never end up
-looking at the wrong app. Click **“Load the demo case”** to see three seeded depositions
-(the Colvin matter) analyzed immediately — it covers all three types.
+That single command clones the repository, installs the Node dependencies, builds the
+frontend, starts the server, and opens the app at **http://localhost:3000**. If port 3000 is
+already taken by another dev server, it automatically slides to the next free port and opens
+the exact URL — you never end up looking at the wrong app. Press **Ctrl+C** in the terminal to
+stop it.
 
-Requirements: Node 18+. No database, no Docker. Latency: candidate pairs are batched
-(8 per call) and classified **5 batches in parallel**; an LLM outage degrades to
-heuristic-only mode instead of failing the analysis.
+Requirements: **Node 18+**, **npm**, and **git**. No database, no Docker, and no API key —
+with an empty configuration the app runs in heuristic-only mode. Click **“Load the demo
+case”** to see three seeded depositions (the Colvin matter) analyzed immediately; it covers
+all three types.
+
+> Already cloned? Just run `npm start` from the repository root. To use `main` after the
+> branch is merged, drop `-b courtroom-ui` from the clone command.
+
+Latency: candidate pairs are batched (8 per call) and classified **5 batches in parallel**;
+an LLM outage degrades to heuristic-only mode instead of failing the analysis.
+
+---
+
+## Screens
+
+The four screens follow the review flow, from opening a matter to reopening the record later.
+
+### 1. Open a review
+
+Matter details and two or more transcripts — paste them or upload `.txt`, `.md`, or `.pdf`.
+
+![CrossCheck review setup](docs/screenshots/01-review-setup.png)
+
+### 2. Watch the pipeline
+
+Chunking, cross-transcript retrieval, classification, and local scoring stream live.
+
+![CrossCheck pipeline progress](docs/screenshots/02-pipeline-progress.png)
+
+### 3. Read the findings
+
+Typed findings with confidence meters, side-by-side passages, highlighted decisive language,
+and one-click score arithmetic. False positives and consistent pairs stay in collapsed,
+auditable drawers.
+
+![CrossCheck findings](docs/screenshots/03-findings.png)
+
+### 4. Reopen past sessions
+
+Every completed run lands on the docket with its counts, provider mode, and source documents,
+so the record survives tab closes and server restarts.
+
+![CrossCheck past sessions](docs/screenshots/04-past-sessions.png)
+
+---
 
 ### Configure an LLM provider
 
@@ -58,8 +102,33 @@ switches it at runtime.
 
 Every completed analysis is appended verbatim to `logs/runs.jsonl` (gitignored) and
 served back as `GET /api/runs` (summaries, newest first) and `GET /api/runs/:id` (full
-findings, both dismissed piles, quotes) — so a result can be inspected even after the
-browser tab that streamed it is closed.
+findings, both dismissed piles, quotes, **and the source transcripts**) — so a result can
+be inspected even after the browser tab that streamed it is closed. The source text is kept
+with the result so the document reader and archived sessions remain auditable. Like the
+findings, it stays on this machine and the log is gitignored.
+
+---
+
+## The courtroom interface
+
+The UI is built around a walnut-and-parchment courtroom motif: wood-grain top bar and
+footer, brass rules, legal seals, scales of justice, gavel, law book, and column marks drawn
+as inline SVG (no external assets, no icon-font dependency). The three finding types keep
+their semantic colours — oxblood for direct, amber for inferential, slate for false
+positives, muted brass-grey for consistent passages — so the theme never makes the evidence
+harder to read.
+
+- **Review** — the setup page keeps the whole flow on one screen: matter details, pasted or
+  uploaded transcripts, live pipeline progress, then findings sorted by confidence.
+- **Past sessions** — every completed run is listed on a docket with case, witness, date,
+  finding counts, and provider mode. Open a session to reopen the exact findings, score
+  arithmetic, dismissed piles, and source documents. Sessions survive tab closes and server
+  restarts because they are read from `logs/runs.jsonl`.
+- **Documents** — the reader shows each source transcript as the engine saw it, with every
+  compared passage highlighted by type. Click a highlight to inspect the rationale, the
+  counterpart passage, guardrails, and the full score arithmetic without leaving the
+  transcript. Highlight types can be toggled with the legend so a reader can isolate direct
+  contradictions or audit the dismissed material.
 
 ---
 
@@ -141,9 +210,15 @@ lawyer sees fewer, better flags. The LLM prompt teaches the same four-way taxono
 ### 6. UI
 A lawyer can use it without me in the room: paste or upload (.txt/.md/.pdf) two or more
 transcripts, hit **Find contradictions**, watch live pipeline progress, then read findings
-sorted by confidence — red/amber chips, side-by-side passages with the decisive words
+sorted by confidence — typed chips, side-by-side passages with the decisive words
 highlighted, one-click score explanations, and false positives collapsed out of sight but
-auditable. Everything exports to a plain-text report.
+auditable. A **Documents** tab reads the source transcripts with the engine's highlights and
+a counterpart inspector, and **Past sessions** reopens any run from the local docket.
+Everything exports to a plain-text report.
+
+The visual system is a courtroom wood-and-brass theme: walnut grain, aged parchment, brass
+ornaments, and hand-drawn legal symbols (scales, gavel, law book, docket) as inline SVG.
+The semantic colours stay distinct so theme and evidence never compete.
 
 ---
 
