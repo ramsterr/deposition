@@ -1,106 +1,225 @@
-# Sworn
+# CrossCheck — Deposition Contradiction Finder
 
-Cross-session deposition review. Add two or more sworn transcripts from the
-same witness; Sworn finds direct and inferential contradictions, sets aside
-ordinary imprecision, and cites both passages behind every finding.
+Compare two or more transcripts from the **same witness**, find where their story changed,
+and tell the lawyer **what kind** of change it is:
 
-<img width="3320" height="2064" alt="Sworn review workspace" src="https://github.com/user-attachments/assets/c5318edb-fa79-4f47-82a2-4e1850f4b394" />
+| Type | Meaning | Where it lands in the UI |
+|---|---|---|
+| **Direct** | The two statements flatly oppose each other — cannot both be true on their face ("I was home all night" vs "I stepped out around 7"). | Red — top of the findings view |
+| **Inferential** | Each sounds fine alone, but together they can't both be true ("I went to sleep at 10" vs "I was up until midnight"). | Amber — findings view |
+| **False positive** | Looks like a clash, but rounding, hedging, or imprecision dissolves it ("around midnight" vs "about 1 a.m."). | Slate — collapsed **Dismissed as false positives** drawer |
+| **Filtered (consistent)** | The witness said the same thing both times — same figures, same account, possibly different words ("around 8" vs "8:05"). | Grey — collapsed **Filtered** drawer |
 
-## Run
+Every finding carries a **confidence score computed by local, deterministic rules** — never
+passed through from the model — with a per-finding breakdown you can read in one click.
+
+---
+
+## Run it
 
 ```bash
-git clone https://github.com/ramsterr/deposition.git && cd deposition && ./run.sh
+npm start
 ```
 
-That one command creates the virtual environment, installs dependencies,
-starts the app, and opens http://127.0.0.1:8321.
+That single command installs dependencies, builds the frontend, and starts the server on
+**http://localhost:3000**. If port 3000 is already taken (by another dev server), it
+automatically slides to the next free port and prints the exact URL — you never end up
+looking at the wrong app. Click **“Load the demo case”** to see three seeded depositions
+(the Colvin matter) analyzed immediately — it covers all three types.
 
+Requirements: Node 18+. No database, no Docker. Latency: candidate pairs are batched
+(8 per call) and classified **5 batches in parallel**; an LLM outage degrades to
+heuristic-only mode instead of failing the analysis.
 
-Requires Python 3 and a logged-in Claude Code CLI (`claude`). Claude Code is
-the default provider. Anthropic API and OpenCode are available in Settings.
-# Let the pipeline run
-<img width="3310" height="2060" alt="image" src="https://github.com/user-attachments/assets/40547592-7c11-441d-86c7-646349e22193" />
+### Configure an LLM provider
 
-# Results in clear minimal manner
-check the scores , type of error and reasoning
-<img width="3326" height="2054" alt="image" src="https://github.com/user-attachments/assets/34dd67f3-5387-4894-8393-e7d1a066473e" />
+Click the **provider chip in the top bar** — a settings dialog lets you pick a provider,
+paste a key, and choose a model, with **no restart needed**. Keys are validated before
+they apply and are kept in memory for that server process only (never written to disk).
+For persistence across restarts, copy `.env.example` to `.env` instead:
 
+1. **OpenCode API** — set `OPENCODE_API_KEY` (OpenCode's OpenAI-compatible gateway).
+   Default model is **`minimax-m3`** — fast and cheap, picked for low latency. OpenCode runs
+   **two catalogs**: **Zen** (`https://opencode.ai/zen/v1`) and **Go** (`…/zen/go/v1`); the
+   settings picker merges both and routes each model's chat calls to the gateway that serves
+   it, so Go-only models like `minimax-m3.1-flash`, `hy4`, `grok-4.7`, or `gpt-6-luna` are
+   selectable. To boot on a Go model via `.env`, set `OPENCODE_MODEL=minimax-m3.1-flash`
+   and `OPENCODE_GATEWAY=go` (the settings picker does this per model automatically).
+2. **Claude Code local login** — nothing to set. If the `claude` CLI is installed and logged
+   in (subscription OAuth), CrossCheck uses it automatically. Optionally pin
+   `CLAUDE_CODE_MODEL`.
+3. **Anthropic API** — set `ANTHROPIC_API_KEY` (+ optional `ANTHROPIC_MODEL`).
+4. **Heuristic only** — no LLM at all; local rules classify and findings are labeled as such.
 
-# providers available 
-<img width="1174" height="1240" alt="image" src="https://github.com/user-attachments/assets/7679c9d8-eb44-4cdd-a677-3f7818dad167" />
+Without any key the app still runs end-to-end in heuristic-only mode. Force a specific
+provider at boot with `LLM_PROVIDER=opencode|claude-code|anthropic|heuristic`. The active
+provider is shown in the top bar; `/api/provider` reports the same, and `POST /api/provider`
+switches it at runtime.
 
+Every completed analysis is appended verbatim to `logs/runs.jsonl` (gitignored) and
+served back as `GET /api/runs` (summaries, newest first) and `GET /api/runs/:id` (full
+findings, both dismissed piles, quotes) — so a result can be inspected even after the
+browser tab that streamed it is closed.
 
+---
 
-## What it does
+## How it works
 
-- **Direct** — one answer explicitly negates the other.
-- **Inferential** — each answer is plausible alone, but they cannot both be true.
-- **False positive** — imprecision about the same event, named and set aside.
-- **Filtered out** — normal matching accounts: repeats, agreement and different
-  events, kept out of the way rather than labelled false positives.
+```
+transcripts (2+) ─► chunker ─► TF-IDF vector index          (RAG retrieval)
+                                    │
+                        cross-transcript candidate pairs
+                        (cosine + salient-token anchors)
+                                    │
+                        LLM classification, batched       (categorical only:
+                        with retrieval-augmented context    type, subject,
+                                    │                        rationale — no scores)
+                        local feature extraction
+                        + confidence scoring + guardrails
+                                    │
+                     findings (direct / inferential) + false positives + filtered (consistent)
+```
 
-Near-miss times and quantities are always paired by a deterministic sweep, so a
-hedged "around half past two" against a precise "2:34" reaches the classifier
-instead of being screened out.
+### 1. Chunking (`server/pipeline/chunker.js`)
+Deposition Q&A turns (or prose paragraphs) become passages of ~350–600 characters. A turn is
+never split mid-QA — the *question* carries the topic context that retrieval relies on.
 
-Every confidence score comes from a deterministic rule engine, not the model.
-Confirm, dismiss, and export reviews; transcripts and results stay in
-`data/sworn.db` on this machine.
+### 2. Retrieval (`server/pipeline/retrieve.js`)
+Every passage is embedded locally with TF-IDF over the case corpus. For each passage we
+retrieve the top-k most similar passages **from the other transcripts only** — a witness
+contradicting themselves *across* depositions is the whole point. A second lexical channel
+anchors pairs that share salient tokens (clock times, numbers, dates, proper nouns), which
+catches the hard case where the *answers* diverge but the *questions* were about the same
+fact. This is the RAG: the model only ever sees focused, relevant passage pairs, never whole
+transcripts — bounded cost, focused context, and candidate pairs a human can audit.
 
-## How imprecision is kept out
+### 3. LLM classification (`server/pipeline/classify.js`)
+The system prompt teaches the three-type taxonomy with definitions, hard rules, and few-shot
+examples — including explicit instructions on what a *false positive* looks like (rounding,
+hedging, different time frames) and a preference for false_positive when in doubt: an
+impeachment exhibit that collapses in front of a judge is worse than a missed flag. Pairs are
+batched (8 per call). The model returns **only** a categorical type, a subject, a rationale,
+and short *verbatim* key phrases; the prompt forbids confidence numbers, and the code
+validates that returned key phrases actually exist in the source passages (anything
+non-verbatim is dropped — the model never supplies quotes, so it can't fabricate any).
 
-The classifier does the semantic work; `server/confidence.py` owns every
-number. Before a **direct** or **inferential** finding is published, a
-quote-grounded materiality guard checks the exact words the model cited:
+### 4. Local confidence scoring (`server/pipeline/score.js`) — the hard rule
+Confidence comes **only** from deterministic text features of the two passages. The LLM's
+label contributes at most a fixed agreement bonus (+12 when its categorical label matches the
+local evidence) — never a number of its own.
 
-- Times within **15 minutes** of each other are ordinary recollection, not a
-  contradiction (e.g. 02:47 vs 02:50). Times more than **60 minutes** apart
-  are treated as materially different.
-- Quantities within **25%** of each other are treated as the same estimate.
-- A bound is not a point reading: "left before three" vs "spoke at 3:15" is
-  not 15-minute imprecision, so bounded times are left to the classifier.
-- The guard only demotes direct/inferential to imprecision. It never
-  promotes, and it never overrides a one-sided denial.
+Every score is a visible sum. For direct/inferential findings:
 
-Each finding records both `model_type` (what Claude said) and `type` (what
-was published), plus `overridden` and `override_reason`. The same audit line
-is appended to `data/sworn.log` for every finding, so a regression is
-traceable without reopening the UI.
+| Feature | Evidence captured | Weight (direct / inferential) |
+|---|---|---|
+| Type prior | base for the category | 38 / 28 |
+| Topic overlap | TF-IDF cosine of the passages | +20 / +18 |
+| Negation contrast | negation present on one side only | +22 / +8 |
+| Conflicting values | comparable times/counts beyond tolerance, adjusted for hedging | +20 / +14 |
+| Hedged language | "around", "I think", "roughly"… | −18 / −12 |
+| Classifier agreement | local features match the LLM's label | +12 / +12 |
 
-## Tested on
+False-positive dismissals are scored as *confidence in the dismissal*: base 42, +28 for a
+detected rounding/tolerance match or topic mismatch, +14 for hedged language, −18 for real
+conflicting values, +8 for agreement. Bands: **≥75 High, 50–74 Moderate, <50 Low**, clamped to
+8–97 (never fake certainty). Every row — feature, evidence, points — is rendered in the
+“Why this score?” table on each card and included in the exported report.
 
-- 52 deposition transcripts across 20 matters.
-- Offline parser, confidence-engine, and end-to-end pipeline checks,
-  including a four-session fixture with court Q&A, narrative prose,
-  WhatsApp-style labels, and an email.
-- Q&A, speaker-label, narrative, and mixed-format transcripts.
+### 5. Guardrails & the two dismissed piles
+Local rules can **veto the LLM**, and each veto names the pile it lands in:
+- **Rounding tolerance** (≤5 min for clock times, "around 8" vs "8:05") → **filtered** as
+  *consistent*: the witness said the same thing.
+- **Subject mismatch** (topic overlap < 5%) → **filtered**: unrelated passages, no fact in
+  dispute.
+- **Hedging** (a real-looking clash whose only difference rests on vague language) → **false
+  positive**: it looked like a contradiction and collapses.
+Dismissed pairs never reach the main view even when the model is confident; conversely, no
+finding is ever *promoted* by local rules against the model's call — when in doubt, the
+lawyer sees fewer, better flags. The LLM prompt teaches the same four-way taxonomy:
+`direct` / `inferential` / `false_positive` / `consistent`.
+
+### 6. UI
+A lawyer can use it without me in the room: paste or upload (.txt/.md/.pdf) two or more
+transcripts, hit **Find contradictions**, watch live pipeline progress, then read findings
+sorted by confidence — red/amber chips, side-by-side passages with the decisive words
+highlighted, one-click score explanations, and false positives collapsed out of sight but
+auditable. Everything exports to a plain-text report.
+
+---
+
+## Decisions — what changed, what stayed
+
+The original artifact (a Claude.ai app, not machine-readable — rebuilt to its described
+behavior) did: two transcripts → one Claude call → all flags rendered identically with
+LLM-supplied confidence.
+
+**Changed**
+- **Typed taxonomy.** The prompt teaches direct / inferential / false-positive explicitly,
+  with few-shots and a false-positive bias. The UI renders the three types differently and
+  quarantines false positives.
+- **Confidence is ours.** Model confidence is never read, even if emitted. Scores come from
+  local features, with a per-finding, lawyer-readable breakdown.
+- **RAG pipeline.** Local TF-IDF retrieval produces cross-transcript candidate pairs, so the
+  model sees focused context instead of two full transcripts — bounded cost on long
+  depositions, and the candidate pairs are auditable.
+- **2+ documents.** Cases accept any number of transcripts (pairwise across all docs); the
+  demo uses three to show it.
+- **Guardrails.** Rounding-tolerance and topic-mismatch vetoes; verbatim validation of the
+  model's key phrases; unlabeled batches are dropped rather than guessed.
+- **Provider options.** OpenCode API, Claude Code local login (CLI), or an Anthropic key —
+  auto-detected, forced via `LLM_PROVIDER`, surfaced in the UI. Heuristic-only fallback keeps
+  the app usable with zero credentials.
+
+**Kept**
+- The core product shape: transcripts in → Claude analysis → color-coded chips out. The
+  original concept was right; the typing, scoring, and retrieval around it were wrong.
+- Deliberately *not* added: databases (in-memory store per case — sessions are short),
+  auth (single-user tool), and streaming token UI (the NDJSON progress stream matters more).
+  Client state resets on reload by design; the analysis is the artifact, exportable as text.
 
 ## Tests
 
 ```bash
-.venv/bin/python tests/test_parser.py
-.venv/bin/python tests/test_confidence.py
-.venv/bin/python tests/test_pipeline.py
-.venv/bin/python tests/run_real_cases.py ashford-inquest
+npm test
 ```
 
-`test_pipeline.py` is fully offline: it replaces Claude with a scripted reply
-that deliberately mislabels 02:50 vs 02:47 as **direct**, then asserts the
-guard demotes it while real denials stay direct. `run_real_cases.py` uses the
-logged-in Claude Code CLI and writes `corpus/real-stress/results/<case>.json`.
+Three layers, so the suite is meaningful with or without an LLM configured:
 
-## Layout
+1. **Deterministic unit tests** — the local scorer, rounding-tolerance guardrail
+   ("around 8" vs "8:05" is a veto, never a conflict), negation detection, clock-time
+   extraction, score bounds, chunker verbatim-integrity, and retrieval (pairs are always
+   cross-document; the seeded contradiction pair is always retrieved).
+2. **Heuristic pipeline e2e** — the full analysis with no LLM; asserts honest mode labeling,
+   bounded explainable scores, verbatim quote integrity, and the guardrail keeping the
+   rounding pair in the filtered pile.
+3. **LLM e2e cases** — each case has 2+ documents and the expected result: conflicts found
+   *and in the right category*. The Colvin case (3 depositions) must yield the seeded direct,
+   inferential, and false-positive results; a prose case must catch "never been to Chicago"
+   vs "visited Chicago three times" as direct; a pure-noise case must not produce confident
+   direct findings. These run when a provider is configured and are reported as skipped
+   otherwise, with a latency budget (<90s per case; batches run 3-wide in parallel).
+
+## Project layout
 
 ```
-run.sh          one-command launcher
-server/         parser, pipeline, scoring, storage, API
-web/            review workspace (no build step)
-corpus/         all transcript material
-  samples/      demo matter (two sessions)
-  stress/       planted two-session benchmark
-  real-stress/  live multi-session matters (including the 4-session fixture)
-  cases/        per-matter case files with metadata
-  sample-uploads/  upload-format fixtures and new-batch matters
-tests/          offline parser, scoring, and pipeline checks
-data/sworn.log  per-finding audit log
+server/
+  index.js            Express entry; serves API + built frontend
+  routes.js           REST + NDJSON streaming analysis endpoint
+  llm.js              Provider abstraction (OpenCode / Anthropic / Claude Code CLI)
+  store.js            In-memory case store
+  demo.js             Seeded demo depositions (all three types)
+  pipeline/
+    chunker.js       QA-aware transcript chunking
+    retrieve.js      TF-IDF embedding, salient anchors, candidate pairs
+    classify.js      Taxonomy prompt, batching, JSON + verbatim validation
+    score.js         Local features, confidence formula, guardrails
+    index.js         Orchestrator with progress callbacks
+web/                  React + Vite frontend (see components/)
+```
+
+## Development
+
+```bash
+npm run dev:api   # API on :3000
+npm run dev:web   # Vite dev server on :5173 (proxies /api)
 ```

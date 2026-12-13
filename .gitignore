@@ -1,13 +1,8 @@
-.venv/
-__pycache__/
-*.pyc
-.DS_Store
+node_modules/
+web/dist/
+.npmcache/
 .env
-.env.*
-*.db
-data/
-.pytest_cache/
-deposition/
-
-# local grading output and unpublished test cases
-corpus/cases/results/
+.env.local
+*.log
+.DS_Store
+logs/
