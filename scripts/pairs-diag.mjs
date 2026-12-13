@@ -1,19 +1,22 @@
 /** Retrieval diagnosis: are the planted inferential conflicts even candidate pairs? */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { chunkCase } from './server/pipeline/chunker.js';
-import { findCandidatePairs } from './server/pipeline/retrieve.js';
+import { fileURLToPath } from 'node:url';
+import { chunkCase } from '../server/pipeline/chunker.js';
+import { findCandidatePairs } from '../server/pipeline/retrieve.js';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
 
 const cases = [
   {
-    dir: 'testcases/delgado-v-meridian',
+    dir: join(root, 'data/testcases/delgado-v-meridian'),
     checks: [
       { label: 'A1 warehouse visits', a: /never been inside/i, b: /fifty times|at least fifty|how many times had you delivered/i },
       { label: 'A2 duration', a: /ten minutes/i, b: /over an hour|hour in their break room/i },
     ],
   },
   {
-    dir: 'testcases/in-re-corvid',
+    dir: join(root, 'data/testcases/in-re-corvid'),
     checks: [
       { label: 'B1 authorization', a: /never signed|absolutely not/i, b: /your signature/i },
       { label: 'B2 lunch', a: /working lunch|at my desk|lunch/i, b: /boulevard|twelve thirty|12:30/i },

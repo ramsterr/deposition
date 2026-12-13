@@ -10,15 +10,15 @@
  *      back to heuristics, that alone could explain 0 findings.)
  */
 import { readFile } from 'node:fs/promises';
-import { chunkDocument } from './server/pipeline/chunker.js';
-import { findCandidatePairs } from './server/pipeline/retrieve.js';
-import { runAnalysis } from './server/pipeline/index.js';
+import { chunkDocument } from '../server/pipeline/chunker.js';
+import { findCandidatePairs } from '../server/pipeline/retrieve.js';
+import { runAnalysis } from '../server/pipeline/index.js';
 
 const read = (p) => readFile(new URL(p, import.meta.url), 'utf8');
 
 const docs = [
-  { id: 'd1', name: 'session-1', text: await read('testcases/delgado-v-meridian/session-1.txt') },
-  { id: 'd2', name: 'session-2', text: await read('testcases/delgado-v-meridian/session-2.txt') },
+  { id: 'd1', name: 'session-1', text: await read('../data/testcases/delgado-v-meridian/session-1.txt') },
+  { id: 'd2', name: 'session-2', text: await read('../data/testcases/delgado-v-meridian/session-2.txt') },
 ];
 
 const chunks = docs.flatMap((d) => chunkDocument(d));
@@ -80,9 +80,10 @@ console.log('\nHeuristic-only mode on the same case:');
 const forced = { complete: async () => { throw new Error('forced heuristic'); }, onProgress: () => {} };
 try {
   const r = await runAnalysis({ name: 'Delgado', witness: 'Raymond Delgado', docs }, forced);
-  console.log(`  mode=${r.mode} — ${r.findings.length} findings, ${r.dismissed.length} dismissed`);
+  const dismissed = (r.falsePositives?.length ?? 0) + (r.filtered?.length ?? 0);
+  console.log(`  mode=${r.mode} — ${r.findings.length} findings, ${dismissed} dismissed`);
   for (const f of r.findings) {
-    console.log(`    [${f.type}] conf=${f.confidence} :: ${f.a.quote.replace(/\s+/g, ' ').slice(0, 60)} <> ${f.b.quote.replace(/\s+/g, ' ').slice(0, 60)}`);
+    console.log(`    [${f.type}] conf=${f.confidence} :: ${f.passageA.text.replace(/\s+/g, ' ').slice(0, 60)} <> ${f.passageB.text.replace(/\s+/g, ' ').slice(0, 60)}`);
   }
 } catch (err) {
   console.log(`  heuristic run failed: ${err.message}`);

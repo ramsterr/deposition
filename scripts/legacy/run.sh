@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Sworn — one-command launch.
+# Legacy prototype launcher, kept for reference. CrossCheck now starts with `npm start`.
 # Requires: python3 + a logged-in Claude Code CLI (`claude`).
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
 
 PY="${PYTHON:-python3}"
 PORT="${PORT:-8321}"
@@ -19,9 +19,10 @@ fi
 # shellcheck disable=SC1091
 source .venv/bin/activate
 
-if [ ! -f .venv/.requirements-installed ] || [ requirements.txt -nt .venv/.requirements-installed ]; then
+REQ="scripts/legacy/requirements.txt"
+if [ ! -f .venv/.requirements-installed ] || [ "$REQ" -nt .venv/.requirements-installed ]; then
   python -m pip install -q --upgrade pip
-  python -m pip install -q -r requirements.txt
+  python -m pip install -q -r "$REQ"
   touch .venv/.requirements-installed
 fi
 

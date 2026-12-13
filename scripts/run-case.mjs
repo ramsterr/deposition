@@ -2,14 +2,14 @@
  * CLI runner: push a testcase directory through the running server and print
  * the findings as text (same pipeline the UI uses, no shortcuts).
  *
- *   node run-case.mjs testcases/delgado-v-meridian [http://localhost:3001]
+ *   node scripts/run-case.mjs data/testcases/delgado-v-meridian [http://localhost:3000]
  */
 import { readdir, readFile } from 'node:fs/promises';
 
 const dir = process.argv[2];
 const base = (process.argv[3] || 'http://localhost:3001').replace(/\/$/, '');
 if (!dir) {
-  console.error('usage: node run-case.mjs <caseDir> [baseUrl]');
+  console.error('usage: node scripts/run-case.mjs <caseDir> [baseUrl]');
   process.exit(1);
 }
 
