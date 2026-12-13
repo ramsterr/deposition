@@ -166,6 +166,24 @@ ok('retrieval: temporal channel proposes a clock-time clash with weak lexical ov
   );
 });
 
+ok('model-first: a model "consistent" label is not overridden by local negation', () => {
+  const f = computeFeatures('I never met Mr. Hale.', 'I met Mr. Hale twice in 2023.', 0.3);
+  const { type, guardrails } = applyGuardrails('consistent', f, { text: 'a' }, { text: 'b' }, { trustModel: true });
+  assert.equal(type, 'consistent');
+  assert.match(guardrails[0].rule, /advisory/);
+  assert.equal(guardrails[0].wouldBe, 'direct');
+});
+
+ok('model-first: a model "direct" label survives the low-cosine subject-mismatch check', () => {
+  const f = computeFeatures(
+    'I took my medication at ten, went to bed at 10:30 and heard nothing until morning.',
+    'It was a little after 11:15 and I was brushing my teeth when I heard the impact.',
+    0.033
+  );
+  const { type } = applyGuardrails('direct', f, { text: 'a' }, { text: 'b' }, { trustModel: true });
+  assert.equal(type, 'direct');
+});
+
 ok('guardrail: unrelated passages are filtered, not called false positives', () => {
   const f = computeFeatures(
     'Q. Please state your name for the record.',

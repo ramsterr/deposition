@@ -294,68 +294,74 @@ export function scoreFinding(type, features, llmType) {
 }
 
 /**
- * Guardrails — local rules that can veto the LLM's label, with distinct
- * dispositions (the user's taxonomy):
- *   - rounding tolerance → the witness said the SAME thing ("around 8" vs
- *     "8:05") → filtered as consistent, not a false positive.
- *   - subject mismatch → passages share no fact → filtered as unrelated.
- *   - hedging → the passages DO look like a clash, but it rests on vague
- *     language → a genuine false positive.
+ * Local checks on a candidate pair.
+ *
+ * Model-first policy: when a label came from the LLM, the model's pile stands.
+ * Local rules attach an advisory note (and still move confidence), but they do
+ * not re-file the pair — low TF-IDF cosine is not evidence of "no shared fact"
+ * (real contradictions in this corpus score 0.03–0.10), and a negation
+ * elsewhere in a passage is not evidence of a denial of the other passage.
+ *
+ * In heuristic mode (`trustModel: false`) the same rules decide the label,
+ * because there is no model verdict to trust.
  */
-export function applyGuardrails(llmType, features, chunkA, chunkB) {
+export function applyGuardrails(llmType, features, chunkA, chunkB, { trustModel = false } = {}) {
   const guardrails = [];
   let type = llmType;
-  let hedgedVeto = false;
+
+  const decide = (rule, detail, next) => {
+    guardrails.push({
+      rule: trustModel ? `${rule} (advisory)` : rule,
+      detail: trustModel
+        ? `${detail} Model label "${llmType}" kept — model-first policy.`
+        : detail,
+      advisory: trustModel,
+      wouldBe: trustModel ? next : undefined,
+    });
+    if (!trustModel) type = next;
+  };
+
+  const rounded = features.withinTolerance;
+  const topicMismatch = features.topicMismatch;
+  const hedging = features.hedged && features.value < 0.5 && features.timeConflict && (features.minTimeDiff ?? 0) <= 60;
+  const denial = features.negation >= 1 && features.cosine >= 0.15 && !rounded;
+  const hardValue = features.value >= 0.8;
+  const longTimeGap = features.timeConflict && (features.minTimeDiff ?? 0) >= 60;
 
   if (type === 'direct' || type === 'inferential') {
-    if (features.withinTolerance) {
-      guardrails.push({
-        rule: 'rounding-tolerance veto',
-        detail: `LLM said "${type}", but ${features.toleranceEvidence}. The witness said the same thing — filtered as consistent.`,
-      });
-      type = 'consistent';
-    } else if (features.topicMismatch) {
-      guardrails.push({
-        rule: 'subject-mismatch veto',
-        detail: `LLM said "${type}", but the passages are about different subjects (topic overlap ${(features.cosine * 100).toFixed(0)}%). Filtered as unrelated.`,
-      });
-      type = 'consistent';
-    } else if (features.hedged && features.value < 0.5 && features.timeConflict && features.minTimeDiff <= 60) {
-      guardrails.push({
-        rule: 'hedging veto',
-        detail: `LLM said "${type}", but the disagreement rests on hedged, imprecise language (${features.hedgeEvidence}; the gap is ${Math.round(features.minTimeDiff)} min). Downgraded to a false positive.`,
-      });
-      type = 'false_positive';
-      hedgedVeto = true;
+    if (rounded) {
+      decide(
+        'rounding-tolerance veto',
+        `Model said "${type}", but ${features.toleranceEvidence}. The witness said the same thing.`,
+        'consistent'
+      );
+    } else if (topicMismatch) {
+      decide(
+        'subject-mismatch veto',
+        `Model said "${type}", but topic overlap is only ${(features.cosine * 100).toFixed(0)}%.`,
+        'consistent'
+      );
+    } else if (hedging) {
+      decide(
+        'hedging veto',
+        `Model said "${type}", but the disagreement rests on hedged, imprecise language (${features.hedgeEvidence}; the gap is ${Math.round(features.minTimeDiff)} min).`,
+        'false_positive'
+      );
     }
-  }
-
-  // Rescue: a flat denial is a contradiction even when a cautious model files
-  // it as agreement. Local negation contrast is the strongest signal we have.
-  if ((type === 'consistent' || type === 'false_positive') && features.negation >= 1 && features.cosine >= 0.15 && !features.withinTolerance) {
-    guardrails.push({
-      rule: 'denial rescue',
-      detail: `Model said "${type}", but one passage flatly denies what the other asserts (${features.negationEvidence}) on the same subject. Raised to a direct contradiction.`,
-    });
-    type = 'direct';
-  }
-
-  // Local override: when the model is too cautious but local rules find a hard
-  // conflict, the deterministic rules win. The model supplies judgement about
-  // wording; arithmetic and clock times are not its call.
-  if (!hedgedVeto && (type === 'consistent' || type === 'false_positive') && !features.withinTolerance) {
-    const hardValue = features.value >= 0.8;
-    const longTimeGap = features.timeConflict && (features.minTimeDiff ?? 0) >= 60;
-    if (hardValue || longTimeGap) {
-      const promoted = hardValue ? 'direct' : 'inferential';
-      guardrails.push({
-        rule: 'value-conflict rescue',
-        detail: `Model said "${type}", but local rules find ${
-          longTimeGap && !hardValue ? `times ${Math.round(features.minTimeDiff)} min apart` : 'a hard conflicting value'
-        } (${features.valueEvidence}). Raised to a ${promoted} contradiction.`,
-      });
-      type = promoted;
-    }
+  } else if (denial) {
+    decide(
+      'denial rescue',
+      `Model said "${type}", but one passage flatly denies what the other asserts (${features.negationEvidence}).`,
+      'direct'
+    );
+  } else if (!rounded && (hardValue || longTimeGap)) {
+    decide(
+      'value-conflict rescue',
+      `Model said "${type}", but local rules find ${
+        longTimeGap && !hardValue ? `times ${Math.round(features.minTimeDiff)} min apart` : 'a hard conflicting value'
+      } (${features.valueEvidence}).`,
+      hardValue ? 'direct' : 'inferential'
+    );
   }
 
   // Quote integrity: the passages we show the lawyer must actually exist in

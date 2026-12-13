@@ -142,7 +142,9 @@ export async function runAnalysis(kase, { complete, onProgress }) {
     }
     if (mode === 'llm') llmLabeled++;
 
-    const { type, guardrails } = applyGuardrails(label.type, features, ca, cb);
+    // Model-first: a label from the model decides the pile; local rules only
+    // annotate it. Heuristic-filled labels keep local arbitration.
+    const { type, guardrails } = applyGuardrails(label.type, features, ca, cb, { trustModel: !label.localFallback });
     const { confidence, breakdown } = scoreFinding(type, features, mode === 'llm' ? label.type : null);
 
     const entry = {
