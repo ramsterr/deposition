@@ -85,33 +85,59 @@ main view. The model never supplies a confidence number, and non-verbatim quotes
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design, scoring weights, API,
 and decisions.
 
-## Batching benchmarks
+## Batching and fallback
+
+Pairs are classified in batches of 8, with up to 8 calls in flight in parallel — a 57-pair
+case is one wave of 8 calls. Each call runs with `max_tokens` 8192 and a 300 s timeout (a
+provider that rejects the higher cap is retried once at 4096). The cap is a ceiling, not a
+charge: on MiniMax `minimax-m3.1-flash`, 8-pair replies have taken 1.7k–5.2k completion
+tokens including reasoning, and only generated tokens are billed.
+
+When a reply is unusable the pipeline degrades one pair at a time, not one batch at a time:
+
+1. **Salvage** — a truncated or fenced reply is scanned for complete JSON objects; parsed
+   labels are kept and only the cut-off object is dropped.
+2. **Split-retry** — unlabeled pairs are re-asked in halves (floor of 2 pairs); pairs that
+   already have a label are never re-asked.
+3. **Transport errors fail fast** — timeouts, 429s, and 5xx get one retry from
+   `completeWithRetry` and then fail the batch; they are never split, because a smaller
+   batch cannot fix a dead provider.
+4. **Local rules are the last resort** — pairs still unlabeled after retries (at most 2 per
+   failing branch) get local-rule labels tagged `localFallback: true`, subject "Locally
+   detected conflict", rationale starting "Local rules". Guardrails treat them as untrusted;
+   model labels stay trusted (model-first).
+5. **Strict label mapping** — replies are matched to pairs by their `pair` number; positional
+   mapping is used only for an unnumbered reply whose array length equals the batch size, so
+   a dropped object can never shift labels onto another pair.
+
+### Benchmark results
 
 Measured on the `in-re-corvid` case (3 transcripts → 22 passages → 57 candidate pairs) with
-OpenCode `minimax-m3.1-flash (go)`, using `tools/bench.mjs` and the same local scoring on
-every run. One run per configuration; token counts are from provider `usage`. The two
-experiment branches are kept unmerged.
+MiniMax `minimax-m3.1-flash`, using `tools/bench.mjs` and the same local scoring on every
+run; token counts come from the API usage fields. The fixed configuration was run twice
+because labels and reasoning length vary run to run.
 
 | Configuration | Branch | API calls | Wall clock | Prompt tokens | Completion tokens | Total tokens | Findings | Local-fallback pairs |
 |---|---|---|---|---|---|---|---|---|
 | Batch 8, `max_tokens` 4096, 180 s timeout | `main` | 8 | 38.8 s | 16,002 | 19,707 | 35,709 | 12 (5 model + 7 local) | 8 (1 batch truncated) |
+| Batch 8, `max_tokens` 8192, 300 s timeout, salvage + split-retry | `fix/minimal-fallback` | 8 | 35.8 s / 67.8 s | 16,002 | 18,231 / 23,398 | 34,233 / 39,400 | 5 / 6 (all model) | 0 / 0 |
 | Batch 16, `max_tokens` 8192, 300 s timeout, split on parse failure | `perf/batch-16` | 12 | 151.4 s | 26,515 | 52,857 | 79,372 | 5 (all model) | 0 |
 | All 57 pairs in one call, `max_tokens` 65536, 600 s timeout | `perf/single-batch` | 1 | 157.8 s | 3,120 | 21,586 | 24,706 | 7 (all model) | 0 |
 
-- **Batch 8** is the fastest because 8 calls generate in parallel, but one 8-pair reply hit the
-  4096 output cap and was unparseable; its 8 pairs were filled by local rules (7 of them
-  became findings).
-- **Batch 16** serialized work: all four initial batches hit the 8192 cap, and the adaptive
-  split retried each as two halves, all of which succeeded — 4 + 8 = 12 calls, more tokens,
-  and slower than batch 8 on every axis with this model.
-- **Single batch** sends the system prompt and 22 passages once: 1 call, 24,706 total tokens
-  (21,586 completion tokens — 33% of the 65,536 cap, no truncation), 57/57 pairs labeled by
-  the model, 7 findings. It is the slowest because the ~21.6k-token reply is generated
-  serially instead of in parallel.
-- Completion tokens include the model's reasoning tokens. Labels vary slightly run to run:
-  single-batch and batch-16 agreed on 55 of 57 pairs; the 6 differences between single-batch
-  and batch-8 (50 of 57) beyond that were pairs batch-8 had filled with local rules after
-  truncation.
+- **Batch 8** is the fastest shape: 8 calls in one parallel wave. On main's 4096 cap one
+  8-pair reply was truncated and its 8 pairs fell to local rules — 6 of those 7 local
+  findings contradicted the model's label in the clean runs. With `max_tokens` 8192 plus
+  salvage and split-retry every pair was labeled by the model (0 local fallbacks), the cap
+  was never reached (largest reply 5,195 tokens), and total tokens stayed at 34k–39k.
+- **Batch 16** serialized work: all four initial batches hit the 8192 cap and were split
+  into halves — 12 calls, more tokens, and slower than batch 8 on every axis.
+- **Single batch** sends the system prompt and 22 passages once: 1 call, 3,120 prompt tokens,
+  24,706 total (cheapest) and 57/57 pairs labeled by the model, but the ~21.6k-token reply is
+  generated serially, so it is the slowest (157.8 s).
+- Completion tokens include the model's reasoning tokens and vary between runs (the fixed
+  configuration: 35.8 s / 5 findings, then 67.8 s / 6 findings). `max_tokens` is a ceiling,
+  not a charge — only tokens actually generated are billed.
+- The two experiment branches and the fix branch are kept unmerged.
 
 ## Tests and development
 
@@ -120,6 +146,7 @@ npm test          # scoring, retrieval, and end-to-end pipeline checks
 npm run build     # production frontend build
 npm run dev:api   # API on :3000
 npm run dev:web   # Vite dev server on :5173, proxies /api
+node tools/bench.mjs <caseDir> <label>   # batching benchmark, writes logs/bench-<label>.json
 ```
 
 ## Layout
