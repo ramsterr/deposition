@@ -21,6 +21,8 @@ import { randomUUID } from 'node:crypto';
 const CALL_TIMEOUT_MS = 300_000;
 const MAX_OUTPUT_TOKENS = 8192;
 const FALLBACK_MAX_OUTPUT_TOKENS = 4096;
+const OPENCODE_MAX_OUTPUT_TOKENS = 16384;
+const OPENCODE_ESCALATED_MAX_OUTPUT_TOKENS = 32768;
 
 function isMaxTokensRejection(status, detail) {
   return status === 400 && /max_tokens|max_output_tokens|max_completion_tokens/i.test(detail);
@@ -188,27 +190,55 @@ async function openAiCompatible(messages, { system, provider }) {
         messages: [{ role: 'system', content: system }, ...messages],
       }),
     });
-  let res = await call(MAX_OUTPUT_TOKENS);
-  if (!res.ok) {
-    const detail = await res.text();
-    if (isMaxTokensRejection(res.status, detail)) {
-      res = await call(FALLBACK_MAX_OUTPUT_TOKENS);
-      if (!res.ok) throw new Error(`OpenCode API error ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    } else {
-      throw new Error(`OpenCode API error ${res.status}: ${detail.slice(0, 300)}`);
+  const request = async (maxTokens) => {
+    const res = await call(maxTokens);
+    if (res.ok) return res.json();
+    const detail = await res.text().catch(() => '');
+    const err = new Error(`OpenCode API error ${res.status}: ${detail.slice(0, 300)}`);
+    err.status = res.status;
+    err.detail = detail;
+    throw err;
+  };
+
+  // Reasoning models spend completion tokens on hidden reasoning_content
+  // before emitting the JSON answer. Start with 16k, step down only when a
+  // model/gateway explicitly rejects that budget, and escalate once if a
+  // reasoning chain still hits the cap.
+  let maxTokens = OPENCODE_MAX_OUTPUT_TOKENS;
+  let data;
+  for (const budget of [OPENCODE_MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS, FALLBACK_MAX_OUTPUT_TOKENS]) {
+    try {
+      data = await request(budget);
+      maxTokens = budget;
+      break;
+    } catch (err) {
+      if (isMaxTokensRejection(err.status, err.detail) && budget !== FALLBACK_MAX_OUTPUT_TOKENS) continue;
+      throw new Error(err.message);
     }
   }
-  const data = await res.json();
-  const text = data.choices?.[0]?.message?.content;
-  if (!text) {
-    const truncated = data.choices?.[0]?.finish_reason === 'length';
+  let choice = data.choices?.[0];
+  if (choice?.finish_reason === 'length' && maxTokens < OPENCODE_ESCALATED_MAX_OUTPUT_TOKENS) {
+    try {
+      data = await request(OPENCODE_ESCALATED_MAX_OUTPUT_TOKENS);
+      maxTokens = OPENCODE_ESCALATED_MAX_OUTPUT_TOKENS;
+      choice = data.choices?.[0];
+    } catch {
+      // Larger budget unavailable; fall through so the batch splitter can
+      // handle the truncation instead of losing the original error.
+    }
+  }
+  const text = choice?.message?.content;
+  const rendered =
+    typeof text === 'string' ? text : Array.isArray(text) ? text.map((b) => b.text || '').join('') : '';
+  if (choice?.finish_reason === 'length' || !rendered) {
+    const truncated = choice?.finish_reason === 'length';
     const err = new Error(
-      truncated ? 'OpenCode API hit the output-token limit before returning text' : 'OpenCode API returned an empty completion'
+      truncated ? 'OpenCode API hit the output-token limit before returning a complete response' : 'OpenCode API returned an empty completion'
     );
     if (truncated) err.code = 'LLM_TRUNCATED';
     throw err;
   }
-  return typeof text === 'string' ? text : text.map((b) => b.text || '').join('');
+  return rendered;
 }
 
 async function anthropicMessages(messages, { system, provider }) {

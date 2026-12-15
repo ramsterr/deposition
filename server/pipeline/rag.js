@@ -18,7 +18,7 @@ import { buildIndex, tokenize } from './retrieve.js';
 import { extractJsonArray, verbatimOk, parseError } from './json.js';
 
 export const RAG_TOP_K = 3;
-export const RAG_BATCH_SIZE = 8;
+export const RAG_BATCH_SIZE = 4;
 export const RAG_SPLIT_FLOOR = 1;
 
 const CLOCK_RE = /\b(?:\d{1,2}:\d{2}|\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)|noon|midnight)\b/gi;

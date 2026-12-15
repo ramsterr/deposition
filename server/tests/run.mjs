@@ -20,7 +20,7 @@ import {
 } from '../pipeline/index.js';
 import { demoCase } from '../demo.js';
 import { createCase } from '../store.js';
-import { activeProvider, completeWithRetry } from '../llm.js';
+import { activeProvider, completeWithRetry, setRuntimeProvider } from '../llm.js';
 import { computeFeatures, scoreFinding, applyGuardrails } from '../pipeline/score.js';
 import { classifyPairsWithLLM, classifyPairsResiliently, batchPairs } from '../pipeline/classify.js';
 import { chunkCase } from '../pipeline/chunker.js';
@@ -940,6 +940,81 @@ if (llmReady) {
   skip('Prose e2e (LLM)');
   skip('Noise e2e (LLM)');
 }
+
+console.log('\nLayer 4 — OpenCode reasoning-budget transport guards (mocked HTTP)');
+
+function mockResponse(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+    text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
+  };
+}
+
+async function withMockOpenCode(handler, fn) {
+  const realFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    requests.push({ url: String(url), body });
+    return handler(body, requests.length, requests);
+  };
+  try {
+    setRuntimeProvider({ id: 'opencode', apiKey: 'test-key', model: 'test-reasoner', gateway: 'go' });
+    return await fn(requests);
+  } finally {
+    globalThis.fetch = realFetch;
+    setRuntimeProvider({ id: 'heuristic' });
+  }
+}
+
+await okAsync('opencode: reasoning truncation at 16k escalates to 32k instead of choking', async () => {
+  await withMockOpenCode(
+    (body, n) =>
+      n === 1
+        ? mockResponse({
+            choices: [{ finish_reason: 'length', message: { content: '', reasoning_content: 'long reasoning' } }],
+          })
+        : mockResponse({ choices: [{ finish_reason: 'stop', message: { content: '[]' } }] }),
+    async (requests) => {
+      const out = await completeWithRetry([{ role: 'user', content: 'x' }], { system: 's' });
+      assert.equal(out, '[]');
+      assert.deepEqual(requests.map((r) => r.body.max_tokens), [16384, 32768]);
+      assert.match(requests[0].url, /\/go\/v1\/chat\/completions$/);
+    }
+  );
+});
+
+await okAsync('opencode: model rejecting 16k max_tokens falls back to 8k', async () => {
+  await withMockOpenCode(
+    (body, n) =>
+      n === 1
+        ? mockResponse('{"error":"max_tokens is too large"}', 400)
+        : mockResponse({ choices: [{ finish_reason: 'stop', message: { content: '[]' } }] }),
+    async (requests) => {
+      const out = await completeWithRetry([{ role: 'user', content: 'x' }], { system: 's' });
+      assert.equal(out, '[]');
+      assert.deepEqual(requests.map((r) => r.body.max_tokens), [16384, 8192]);
+    }
+  );
+});
+
+await okAsync('opencode: exhausted reasoning budget throws LLM_TRUNCATED without a duplicate retry', async () => {
+  await withMockOpenCode(
+    () =>
+      mockResponse({
+        choices: [{ finish_reason: 'length', message: { content: '', reasoning_content: 'still reasoning' } }],
+      }),
+    async (requests) => {
+      await assert.rejects(
+        completeWithRetry([{ role: 'user', content: 'x' }], { system: 's' }),
+        (err) => err?.code === 'LLM_TRUNCATED'
+      );
+      assert.deepEqual(requests.map((r) => r.body.max_tokens), [16384, 32768]);
+    }
+  );
+});
 
 console.log(`\n${passed} passed, ${failed} failed${skipped ? `, ${skipped} skipped` : ''}`);
 process.exit(failed ? 1 : 0);
