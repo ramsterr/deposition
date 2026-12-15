@@ -80,10 +80,61 @@ function extractJsonArray(text) {
     try {
       return JSON.parse(raw.slice(start, end + 1));
     } catch {
-      throw new Error('LLM returned malformed JSON');
+      /* truncated or malformed array — salvage complete objects below */
     }
   }
+  const salvaged = salvageJsonObjects(raw);
+  if (salvaged.length) return salvaged;
+  if (start !== -1) throw new Error('LLM returned malformed JSON');
   throw new Error('LLM did not return a JSON array');
+}
+
+/** Walk a (possibly truncated) reply and keep every complete JSON object. */
+function salvageJsonObjects(raw) {
+  const items = [];
+  let i = 0;
+  while (i < raw.length) {
+    if (raw[i] !== '{') {
+      i += 1;
+      continue;
+    }
+    const start = i;
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (; i < raw.length; i += 1) {
+      const ch = raw[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === '\\' && inString) {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        inString = !inString;
+        continue;
+      }
+      if (inString) continue;
+      if (ch === '{') depth += 1;
+      else if (ch === '}') {
+        depth -= 1;
+        if (depth === 0) {
+          i += 1;
+          break;
+        }
+      }
+    }
+    if (depth !== 0) break;
+    try {
+      const obj = JSON.parse(raw.slice(start, i));
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) items.push(obj);
+    } catch {
+      /* skip an object that does not parse */
+    }
+  }
+  return items;
 }
 
 const VALID_TYPES = new Set(['direct', 'inferential', 'false_positive', 'consistent']);
