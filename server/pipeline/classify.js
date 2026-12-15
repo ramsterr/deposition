@@ -46,8 +46,6 @@ Hard rules:
 Respond with ONLY a JSON array, one object per pair, in the same order as given:
 [{"pair": 1, "type": "direct" | "inferential" | "false_positive" | "consistent", "subject": "short name of the fact in conflict", "rationale": "one or two sentences explaining the classification, quoting the decisive words", "keyPhraseA": "verbatim ≤120 chars from passage A", "keyPhraseB": "verbatim ≤120 chars from passage B"}]`;
 
-const BATCH_SIZE = 8;
-
 function buildUserMessage(pairs, passagesById) {
   const passageLines = [];
   for (const [id, p] of Object.entries(passagesById)) {
@@ -126,9 +124,7 @@ export async function classifyPairsWithLLM(pairs, passagesById, complete) {
 }
 
 export function batchPairs(pairs) {
-  const batches = [];
-  for (let i = 0; i < pairs.length; i += BATCH_SIZE) batches.push(pairs.slice(i, i + BATCH_SIZE));
-  return batches;
+  return pairs.length ? [pairs] : [];
 }
 
 /**
