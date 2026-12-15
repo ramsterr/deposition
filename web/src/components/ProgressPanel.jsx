@@ -1,15 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { ScalesIcon, GavelIcon, LawBookIcon, DocketIcon, OrnamentRule } from './LegalIcons.jsx';
 
-const STAGES = [
-  { id: 'chunk', label: 'Chunking transcripts', hint: 'Splitting Q&A into passages', Icon: LawBookIcon },
-  { id: 'retrieve', label: 'Retrieving comparable passages', hint: 'Cross-transcript candidate pairs', Icon: DocketIcon },
-  { id: 'classify', label: 'Classifying pairs', hint: 'Direct / inferential / false positive', Icon: GavelIcon },
-  { id: 'score', label: 'Scoring & applying guardrails', hint: 'Local rules, visible arithmetic', Icon: ScalesIcon },
-];
+const STAGES_BY_METHOD = {
+  pairwise: [
+    { id: 'chunk', label: 'Chunking transcripts', hint: 'Splitting Q&A into passages', Icon: LawBookIcon },
+    { id: 'retrieve', label: 'Retrieving comparable passages', hint: 'Cross-transcript candidate pairs', Icon: DocketIcon },
+    { id: 'classify', label: 'Classifying pairs', hint: 'Direct / inferential / false positive', Icon: GavelIcon },
+    { id: 'score', label: 'Scoring & applying guardrails', hint: 'Local rules, visible arithmetic', Icon: ScalesIcon },
+  ],
+  rag: [
+    { id: 'chunk', label: 'Chunking transcripts', hint: 'Splitting Q&A into passages', Icon: LawBookIcon },
+    { id: 'retrieve', label: 'Retrieving context per passage', hint: 'Closest matches from other transcripts', Icon: DocketIcon },
+    { id: 'classify', label: 'Generating findings with RAG', hint: 'Each passage checked against its retrieved context', Icon: GavelIcon },
+    { id: 'score', label: 'Scoring & applying guardrails', hint: 'Local rules, visible arithmetic', Icon: ScalesIcon },
+  ],
+};
 
-export default function ProgressPanel({ kase, events }) {
+export default function ProgressPanel({ kase, events, method }) {
   const [elapsed, setElapsed] = useState(0);
+  const effectiveMethod = method === 'rag' ? 'rag' : 'pairwise';
+  const STAGES = STAGES_BY_METHOD[effectiveMethod];
 
   useEffect(() => {
     const t0 = Date.now();
@@ -28,7 +38,9 @@ export default function ProgressPanel({ kase, events }) {
         <h2 className="progress-title">
           Weighing {kase?.docs?.length || ''} transcripts for “{kase?.name || 'your case'}”
         </h2>
-        <p className="muted">Witness: {kase?.witness || '—'}</p>
+        <p className="muted">
+          Witness: {kase?.witness || '—'} · Method: {effectiveMethod === 'rag' ? 'RAG' : 'Pair-wise'}
+        </p>
 
         <div className="progress-ornament" aria-hidden="true">
           <OrnamentRule />

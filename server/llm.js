@@ -200,7 +200,14 @@ async function openAiCompatible(messages, { system, provider }) {
   }
   const data = await res.json();
   const text = data.choices?.[0]?.message?.content;
-  if (!text) throw new Error('OpenCode API returned an empty completion');
+  if (!text) {
+    const truncated = data.choices?.[0]?.finish_reason === 'length';
+    const err = new Error(
+      truncated ? 'OpenCode API hit the output-token limit before returning text' : 'OpenCode API returned an empty completion'
+    );
+    if (truncated) err.code = 'LLM_TRUNCATED';
+    throw err;
+  }
   return typeof text === 'string' ? text : text.map((b) => b.text || '').join('');
 }
 
@@ -233,7 +240,14 @@ async function anthropicMessages(messages, { system, provider }) {
   }
   const data = await res.json();
   const text = (data.content || []).map((b) => (b.type === 'text' ? b.text : '')).join('');
-  if (!text) throw new Error('Anthropic API returned an empty completion');
+  if (!text) {
+    const truncated = data.stop_reason === 'max_tokens';
+    const err = new Error(
+      truncated ? 'Anthropic API hit the output-token limit before returning text' : 'Anthropic API returned an empty completion'
+    );
+    if (truncated) err.code = 'LLM_TRUNCATED';
+    throw err;
+  }
   return text;
 }
 
@@ -352,6 +366,7 @@ export async function completeWithRetry(messages, opts) {
   try {
     return await complete(messages, opts);
   } catch (err) {
+    if (err?.code === 'LLM_TRUNCATED') throw err;
     if (/timeout|aborted|429|5\d\d|empty completion/i.test(String(err.message))) {
       await new Promise((r) => setTimeout(r, 1500));
       return complete(messages, opts);

@@ -66,8 +66,16 @@ export async function createCase({ name, witness, pastedDocs, files }) {
 }
 
 /** Read the NDJSON analysis stream, invoking onEvent per parsed line. */
-export async function analyzeCase(caseId, onEvent) {
-  const res = await fetch(`/api/cases/${caseId}/analyze`, { method: 'POST' });
+export async function analyzeCase(caseId, method, onEvent) {
+  if (typeof method === 'function') {
+    onEvent = method;
+    method = null;
+  }
+  const res = await fetch(`/api/cases/${caseId}/analyze`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(method ? { method } : {}),
+  });
   if (!res.ok || !res.body) throw new Error('The analysis request failed to start.');
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

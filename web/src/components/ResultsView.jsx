@@ -128,6 +128,8 @@ export default function ResultsView({ result, onNewCase, onBackToSessions }) {
   const falsePositives = result.falsePositives || [];
   const filtered = result.filtered || [];
   const docs = result.docs || [];
+  const method = result.meta?.method || result.method || 'pairwise';
+  const methodLabel = method === 'rag' ? 'RAG' : 'Pair-wise';
   const shown =
     filter === 'direct' ? direct : filter === 'inferential' ? inferential : result.findings;
 
@@ -152,6 +154,7 @@ export default function ResultsView({ result, onNewCase, onBackToSessions }) {
             ? `heuristic fallback — LLM unavailable${result.meta.llmError ? ` (${result.meta.llmError})` : ''}`
             : 'heuristic-only (no LLM configured)'
       }`,
+      `Method: ${methodLabel}${result.meta.methodNote ? ` — ${result.meta.methodNote}` : ''}`,
       `Documents compared: ${result.meta.docNames.join('  |  ')}`,
       '',
       '=== FINDINGS ===',
@@ -202,7 +205,11 @@ export default function ResultsView({ result, onNewCase, onBackToSessions }) {
           <h1>{result.caseName}</h1>
           <p className="muted">
             Witness: {result.witness} · {result.meta.docs} transcripts ·{' '}
-            {result.meta.chunks} passages · {result.meta.candidates} pairs compared ·{' '}
+            {result.meta.chunks} passages ·{' '}
+            {method === 'rag'
+              ? `${result.meta.targets} passages checked against ${result.meta.contextLinks} retrieved context links`
+              : `${result.meta.candidates} pairs compared`}{' '}
+            · {methodLabel} method ·{' '}
             {(result.meta.elapsedMs / 1000).toFixed(1)}s
             {result.mode === 'llm' && result.provider
               ? ` · ${result.provider.label}: ${result.provider.detail}`
@@ -211,6 +218,7 @@ export default function ResultsView({ result, onNewCase, onBackToSessions }) {
                     result.meta.llmError ? ` (${result.meta.llmError})` : ''
                   }`
                 : ' · heuristic-only mode (no LLM configured)'}
+            {result.meta.methodNote ? ` · ${result.meta.methodNote}` : ''}
           </p>
         </div>
         <div className="results-actions">
@@ -349,9 +357,9 @@ export default function ResultsView({ result, onNewCase, onBackToSessions }) {
             <OrnamentRule />
           </div>
           <p className="muted methodology">
-            Confidence scores are produced by CrossCheck’s local rules (topic overlap, negation
-            contrast, value conflicts, hedging, classifier agreement) — the model contributes
-            only a categorical label and rationale, never a number.
+            {method === 'rag'
+              ? 'RAG mode retrieved context for each passage and let the model generate conflicts; any cited pair still has to survive CrossCheck’s local scoring and guardrails.'
+              : 'Confidence scores are produced by CrossCheck’s local rules (topic overlap, negation contrast, value conflicts, hedging, classifier agreement) — the model contributes only a categorical label and rationale, never a number.'}
           </p>
         </div>
       ) : (
