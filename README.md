@@ -119,12 +119,12 @@ because labels and reasoning length vary run to run.
 
 | Configuration | Branch | API calls | Wall clock | Prompt tokens | Completion tokens | Total tokens | Findings | Local-fallback pairs |
 |---|---|---|---|---|---|---|---|---|
-| Batch 8, `max_tokens` 4096, 180 s timeout | `main` | 8 | 38.8 s | 16,002 | 19,707 | 35,709 | 12 (5 model + 7 local) | 8 (1 batch truncated) |
-| Batch 8, `max_tokens` 8192, 300 s timeout, salvage + split-retry | `fix/minimal-fallback` | 8 | 35.8 s / 67.8 s | 16,002 | 18,231 / 23,398 | 34,233 / 39,400 | 5 / 6 (all model) | 0 / 0 |
+| Batch 8, `max_tokens` 4096, 180 s timeout | `main` before PR #9 | 8 | 38.8 s | 16,002 | 19,707 | 35,709 | 12 (5 model + 7 local) | 8 (1 batch truncated) |
+| Batch 8, `max_tokens` 8192, 300 s timeout, salvage + split-retry | `main` (since PR #9) | 8 | 35.8 s / 67.8 s | 16,002 | 18,231 / 23,398 | 34,233 / 39,400 | 5 / 6 (all model) | 0 / 0 |
 | Batch 16, `max_tokens` 8192, 300 s timeout, split on parse failure | `perf/batch-16` | 12 | 151.4 s | 26,515 | 52,857 | 79,372 | 5 (all model) | 0 |
 | All 57 pairs in one call, `max_tokens` 65536, 600 s timeout | `perf/single-batch` | 1 | 157.8 s | 3,120 | 21,586 | 24,706 | 7 (all model) | 0 |
 
-- **Batch 8** is the fastest shape: 8 calls in one parallel wave. On main's 4096 cap one
+- **Batch 8** is the fastest shape: 8 calls in one parallel wave. On the earlier 4096 cap one
   8-pair reply was truncated and its 8 pairs fell to local rules — 6 of those 7 local
   findings contradicted the model's label in the clean runs. With `max_tokens` 8192 plus
   salvage and split-retry every pair was labeled by the model (0 local fallbacks), the cap
@@ -137,7 +137,7 @@ because labels and reasoning length vary run to run.
 - Completion tokens include the model's reasoning tokens and vary between runs (the fixed
   configuration: 35.8 s / 5 findings, then 67.8 s / 6 findings). `max_tokens` is a ceiling,
   not a charge — only tokens actually generated are billed.
-- The two experiment branches and the fix branch are kept unmerged.
+- The two experiment branches (`perf/batch-16`, `perf/single-batch`) are kept unmerged.
 
 ## Tests and development
 
