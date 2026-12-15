@@ -18,7 +18,13 @@ import { randomUUID } from 'node:crypto';
  * labels and rationales; all numeric scores are computed locally in pipeline/score.js.
  */
 
-const CALL_TIMEOUT_MS = 180_000;
+const CALL_TIMEOUT_MS = 300_000;
+const MAX_OUTPUT_TOKENS = 8192;
+const FALLBACK_MAX_OUTPUT_TOKENS = 4096;
+
+function isMaxTokensRejection(status, detail) {
+  return status === 400 && /max_tokens|max_output_tokens|max_completion_tokens/i.test(detail);
+}
 
 // Stable session id for the OpenCode gateways (Go requires it for routing).
 const OPENCODE_SESSION = randomUUID();
@@ -165,24 +171,32 @@ async function complete(messages, { system }) {
 }
 
 async function openAiCompatible(messages, { system, provider }) {
-  const res = await fetchWithTimeout(`${opencodeBase()}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      authorization: `Bearer ${opencodeKey()}`,
-      // The Go gateway requires a session id for routing (400 MissingSessionID
-      // otherwise). One stable id per server process keeps batches cacheable.
-      'x-opencode-session': OPENCODE_SESSION,
-    },
-    body: JSON.stringify({
-      model: opencodeModel(),
-      temperature: 0,
-      max_tokens: 4096,
-      messages: [{ role: 'system', content: system }, ...messages],
-    }),
-  });
+  const call = (maxTokens) =>
+    fetchWithTimeout(`${opencodeBase()}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${opencodeKey()}`,
+        // The Go gateway requires a session id for routing (400 MissingSessionID
+        // otherwise). One stable id per server process keeps batches cacheable.
+        'x-opencode-session': OPENCODE_SESSION,
+      },
+      body: JSON.stringify({
+        model: opencodeModel(),
+        temperature: 0,
+        max_tokens: maxTokens,
+        messages: [{ role: 'system', content: system }, ...messages],
+      }),
+    });
+  let res = await call(MAX_OUTPUT_TOKENS);
   if (!res.ok) {
-    throw new Error(`OpenCode API error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const detail = await res.text();
+    if (isMaxTokensRejection(res.status, detail)) {
+      res = await call(FALLBACK_MAX_OUTPUT_TOKENS);
+      if (!res.ok) throw new Error(`OpenCode API error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    } else {
+      throw new Error(`OpenCode API error ${res.status}: ${detail.slice(0, 300)}`);
+    }
   }
   const data = await res.json();
   const text = data.choices?.[0]?.message?.content;
@@ -191,23 +205,31 @@ async function openAiCompatible(messages, { system, provider }) {
 }
 
 async function anthropicMessages(messages, { system, provider }) {
-  const res = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': anthropicKey(),
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: anthropicModel(),
-      temperature: 0,
-      max_tokens: 4096,
-      system,
-      messages,
-    }),
-  });
+  const call = (maxTokens) =>
+    fetchWithTimeout('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': anthropicKey(),
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: anthropicModel(),
+        temperature: 0,
+        max_tokens: maxTokens,
+        system,
+        messages,
+      }),
+    });
+  let res = await call(MAX_OUTPUT_TOKENS);
   if (!res.ok) {
-    throw new Error(`Anthropic API error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const detail = await res.text();
+    if (isMaxTokensRejection(res.status, detail)) {
+      res = await call(FALLBACK_MAX_OUTPUT_TOKENS);
+      if (!res.ok) throw new Error(`Anthropic API error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    } else {
+      throw new Error(`Anthropic API error ${res.status}: ${detail.slice(0, 300)}`);
+    }
   }
   const data = await res.json();
   const text = (data.content || []).map((b) => (b.type === 'text' ? b.text : '')).join('');
