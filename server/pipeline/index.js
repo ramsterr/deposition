@@ -1,7 +1,7 @@
 import { chunkCase } from './chunker.js';
 import { findCandidatePairs } from './retrieve.js';
 import {
-  classifyPairsWithLLM,
+  classifyPairsResiliently,
   classifyPairsHeuristically,
   batchPairs,
 } from './classify.js';
@@ -79,14 +79,17 @@ export async function runAnalysis(kase, { complete, onProgress }) {
       detail: `Classifying with ${provider.label} (${provider.detail}) — ${batches.length} batch${batches.length > 1 ? 'es' : ''}, up to ${BATCH_CONCURRENCY} in flight`,
     });
     let completed = 0;
+    const passagesFor = (list) => {
+      const passagesById = {};
+      for (const pair of list) {
+        passagesById[pair.pa] = chunks[pair.i];
+        passagesById[pair.pb] = chunks[pair.j];
+      }
+      return passagesById;
+    };
     const settled = await pool(
       batches.map((batch) => async () => {
-        const passagesById = {};
-        for (const pair of batch) {
-          passagesById[pair.pa] = chunks[pair.i];
-          passagesById[pair.pb] = chunks[pair.j];
-        }
-        const got = await classifyPairsWithLLM(batch, passagesById, complete);
+        const got = await classifyPairsResiliently(batch, passagesFor, complete);
         completed += 1;
         onProgress?.({ stage: 'classify', detail: `LLM batch ${completed}/${batches.length} done (${got.size}/${batch.length} labeled)` });
         return got;
