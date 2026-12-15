@@ -9,6 +9,8 @@ import { computeFeatures, scoreFinding, applyGuardrails } from './score.js';
 import { activeProvider } from '../llm.js';
 
 const BATCH_CONCURRENCY = 8;
+/** On a parse failure, retry a large batch as two halves before giving up. */
+const SPLIT_ABOVE = 8;
 
 /** Run jobs with bounded concurrency; returns settled outcomes in order. */
 async function pool(jobs, concurrency) {
@@ -79,14 +81,34 @@ export async function runAnalysis(kase, { complete, onProgress }) {
       detail: `Classifying with ${provider.label} (${provider.detail}) — ${batches.length} batch${batches.length > 1 ? 'es' : ''}, up to ${BATCH_CONCURRENCY} in flight`,
     });
     let completed = 0;
+    const passagesFor = (list) => {
+      const passagesById = {};
+      for (const pair of list) {
+        passagesById[pair.pa] = chunks[pair.i];
+        passagesById[pair.pb] = chunks[pair.j];
+      }
+      return passagesById;
+    };
     const settled = await pool(
       batches.map((batch) => async () => {
-        const passagesById = {};
-        for (const pair of batch) {
-          passagesById[pair.pa] = chunks[pair.i];
-          passagesById[pair.pb] = chunks[pair.j];
+        let got;
+        try {
+          got = await classifyPairsWithLLM(batch, passagesFor(batch), complete);
+        } catch (err) {
+          if (batch.length <= SPLIT_ABOVE) throw err;
+          const mid = Math.ceil(batch.length / 2);
+          const out = new Map();
+          let lastErr = err;
+          for (const part of [batch.slice(0, mid), batch.slice(mid)]) {
+            try {
+              for (const [k, v] of await classifyPairsWithLLM(part, passagesFor(part), complete)) out.set(k, v);
+            } catch (partErr) {
+              lastErr = partErr;
+            }
+          }
+          if (!out.size) throw lastErr;
+          got = out;
         }
-        const got = await classifyPairsWithLLM(batch, passagesById, complete);
         completed += 1;
         onProgress?.({ stage: 'classify', detail: `LLM batch ${completed}/${batches.length} done (${got.size}/${batch.length} labeled)` });
         return got;

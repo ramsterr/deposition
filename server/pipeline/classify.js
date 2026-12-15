@@ -46,7 +46,7 @@ Hard rules:
 Respond with ONLY a JSON array, one object per pair, in the same order as given:
 [{"pair": 1, "type": "direct" | "inferential" | "false_positive" | "consistent", "subject": "short name of the fact in conflict", "rationale": "one or two sentences explaining the classification, quoting the decisive words", "keyPhraseA": "verbatim ≤120 chars from passage A", "keyPhraseB": "verbatim ≤120 chars from passage B"}]`;
 
-const BATCH_SIZE = 8;
+const BATCH_SIZE = 16;
 
 function buildUserMessage(pairs, passagesById) {
   const passageLines = [];
