@@ -85,8 +85,15 @@ function extractJsonArray(text) {
   }
   const salvaged = salvageJsonObjects(raw);
   if (salvaged.length) return salvaged;
-  if (start !== -1) throw new Error('LLM returned malformed JSON');
-  throw new Error('LLM did not return a JSON array');
+  if (start !== -1) throw parseError('LLM returned malformed JSON');
+  throw parseError('LLM did not return a JSON array');
+}
+
+/** Malformed or missing model output — the only failure a smaller batch can fix. */
+function parseError(message) {
+  const err = new Error(message);
+  err.code = 'LLM_PARSE';
+  return err;
 }
 
 /** Walk a (possibly truncated) reply and keep every complete JSON object. */
@@ -152,9 +159,18 @@ export async function classifyPairsWithLLM(pairs, passagesById, complete) {
   const text = await complete([{ role: 'user', content: userMessage }], { system: SYSTEM_PROMPT });
   const arr = extractJsonArray(text);
 
+  // A salvaged reply can be missing objects, so array position no longer
+  // identifies the pair. Trust pair numbers whenever any object carries one;
+  // positional mapping is only safe for an unnumbered reply with one entry per pair.
+  const list = Array.isArray(arr) ? arr : [];
+  const numbered = list.some((x) => x && x.pair != null && Number.isFinite(Number(x.pair)));
   const out = new Map();
   pairs.forEach((pair, i) => {
-    const item = Array.isArray(arr) ? arr.find((x) => x && Number(x.pair) === i + 1) || arr[i] : null;
+    const item = numbered
+      ? list.find((x) => x && Number(x.pair) === i + 1)
+      : list.length === pairs.length
+        ? list[i]
+        : null;
     if (!item) return;
     let type = String(item.type || '').toLowerCase();
     if (!VALID_TYPES.has(type)) return;
@@ -174,6 +190,56 @@ export async function classifyPairsWithLLM(pairs, passagesById, complete) {
     });
   });
   return out;
+}
+
+const SPLIT_FLOOR = 2;
+
+/**
+ * Classify a batch with salvage and split-retry. Malformed output is split in
+ * halves (down to SPLIT_FLOOR pairs) and only unlabelled pairs are re-asked;
+ * transport failures are rethrown at once because a smaller batch cannot fix
+ * a dead provider and would just repeat the timeout.
+ */
+export async function classifyPairsResiliently(pairs, passagesFor, complete) {
+  if (!pairs.length) return new Map();
+  let got = new Map();
+  let failure = null;
+  try {
+    got = await classifyPairsWithLLM(pairs, passagesFor(pairs), complete);
+  } catch (err) {
+    failure = err;
+  }
+  if (got.size === 0) {
+    const splittable = !failure || failure.code === 'LLM_PARSE';
+    if (pairs.length <= SPLIT_FLOOR || !splittable) {
+      if (failure) throw failure;
+      return got;
+    }
+    const mid = Math.ceil(pairs.length / 2);
+    const out = new Map();
+    let lastErr = failure;
+    for (const part of [pairs.slice(0, mid), pairs.slice(mid)]) {
+      try {
+        for (const [k, v] of await classifyPairsResiliently(part, passagesFor, complete)) out.set(k, v);
+      } catch (partErr) {
+        lastErr = partErr;
+      }
+    }
+    if (!out.size && lastErr) throw lastErr;
+    return out;
+  }
+  const missing = pairs.filter((p) => !got.has(p.key));
+  if (!missing.length || missing.length >= pairs.length) return got;
+  const mid = Math.ceil(missing.length / 2);
+  for (const part of [missing.slice(0, mid), missing.slice(mid)]) {
+    try {
+      for (const [k, v] of await classifyPairsResiliently(part, passagesFor, complete)) got.set(k, v);
+    } catch (err) {
+      /* parse failures may be retried on the other half; provider errors stop */
+      if (err?.code !== 'LLM_PARSE') break;
+    }
+  }
+  return got;
 }
 
 export function batchPairs(pairs) {

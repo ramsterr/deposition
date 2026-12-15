@@ -1,7 +1,7 @@
 import { chunkCase } from './chunker.js';
 import { findCandidatePairs } from './retrieve.js';
 import {
-  classifyPairsWithLLM,
+  classifyPairsResiliently,
   classifyPairsHeuristically,
   batchPairs,
 } from './classify.js';
@@ -9,8 +9,6 @@ import { computeFeatures, scoreFinding, applyGuardrails } from './score.js';
 import { activeProvider } from '../llm.js';
 
 const BATCH_CONCURRENCY = 8;
-/** Below this size a failed batch is not split further — its pairs get local-rule labels. */
-const SPLIT_FLOOR = 2;
 
 /** Run jobs with bounded concurrency; returns settled outcomes in order. */
 async function pool(jobs, concurrency) {
@@ -89,48 +87,9 @@ export async function runAnalysis(kase, { complete, onProgress }) {
       }
       return passagesById;
     };
-    const classifyResilient = async (list) => {
-      if (!list.length) return new Map();
-      let got = new Map();
-      let failure = null;
-      try {
-        got = await classifyPairsWithLLM(list, passagesFor(list), complete);
-      } catch (err) {
-        failure = err;
-      }
-      if (got.size === 0) {
-        if (list.length <= SPLIT_FLOOR) {
-          if (failure) throw failure;
-          return got;
-        }
-        const mid = Math.ceil(list.length / 2);
-        const out = new Map();
-        let lastErr = failure;
-        for (const part of [list.slice(0, mid), list.slice(mid)]) {
-          try {
-            for (const [k, v] of await classifyResilient(part)) out.set(k, v);
-          } catch (partErr) {
-            lastErr = partErr;
-          }
-        }
-        if (!out.size && lastErr) throw lastErr;
-        return out;
-      }
-      const missing = list.filter((p) => !got.has(p.key));
-      if (!missing.length || missing.length >= list.length) return got;
-      const mid = Math.ceil(missing.length / 2);
-      for (const part of [missing.slice(0, mid), missing.slice(mid)]) {
-        try {
-          for (const [k, v] of await classifyResilient(part)) got.set(k, v);
-        } catch {
-          /* leftover pairs stay unlabeled and get local-rule labels below */
-        }
-      }
-      return got;
-    };
     const settled = await pool(
       batches.map((batch) => async () => {
-        const got = await classifyResilient(batch);
+        const got = await classifyPairsResiliently(batch, passagesFor, complete);
         completed += 1;
         onProgress?.({ stage: 'classify', detail: `LLM batch ${completed}/${batches.length} done (${got.size}/${batch.length} labeled)` });
         return got;

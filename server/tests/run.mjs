@@ -17,6 +17,7 @@ import { demoCase } from '../demo.js';
 import { createCase } from '../store.js';
 import { activeProvider, completeWithRetry } from '../llm.js';
 import { computeFeatures, scoreFinding, applyGuardrails } from '../pipeline/score.js';
+import { classifyPairsWithLLM, classifyPairsResiliently, batchPairs } from '../pipeline/classify.js';
 import { chunkCase } from '../pipeline/chunker.js';
 import { findCandidatePairs } from '../pipeline/retrieve.js';
 
@@ -246,6 +247,105 @@ ok('consistent-pile confidence is local, bounded, explainable', () => {
   const { confidence, breakdown } = scoreFinding('consistent', f, 'consistent');
   assert.ok(confidence >= 8 && confidence <= 97);
   assert.ok(breakdown.some((r) => r.feature === 'Consistency signal'));
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+console.log('\nLayer 1 — unit tests: LLM reply parsing & batch resilience (deterministic)');
+
+const stubPassages = {
+  a: { docName: 'First interview', ref: 'Q1', text: 'I was home all night.' },
+  b: { docName: 'Second interview', ref: 'Q1', text: 'I stepped out around 7.' },
+};
+const stubPairs = (n) => Array.from({ length: n }, (_, i) => ({ key: `k${i + 1}`, pa: 'a', pb: 'b' }));
+const stubPassagesFor = () => stubPassages;
+
+await okAsync('classify: a dropped object never shifts labels onto the next pair', async () => {
+  const reply = JSON.stringify([
+    { pair: 1, type: 'direct', subject: 's1', rationale: 'r1' },
+    { pair: 2, type: 'consistent', subject: 's2', rationale: 'r2' },
+    { pair: 4, type: 'inferential', subject: 's4', rationale: 'r4' },
+  ]);
+  const out = await classifyPairsWithLLM(stubPairs(4), stubPassages, async () => reply);
+  assert.equal(out.get('k1').type, 'direct');
+  assert.equal(out.get('k2').type, 'consistent');
+  assert.equal(out.has('k3'), false, "pair 3 inherited another pair's label");
+  assert.equal(out.get('k4').type, 'inferential');
+});
+
+await okAsync('classify: a truncated reply salvages complete labels and leaves the cut pair unlabelled', async () => {
+  const reply =
+    '[{"pair":1,"type":"direct","subject":"s1","rationale":"r1"},' +
+    '{"pair":2,"type":"consistent","subject":"s2","rationale":"r2"},' +
+    '{"pair":3,"type":"infer';
+  const out = await classifyPairsWithLLM(stubPairs(3), stubPassages, async () => reply);
+  assert.equal(out.get('k1').type, 'direct');
+  assert.equal(out.get('k2').type, 'consistent');
+  assert.equal(out.has('k3'), false);
+});
+
+await okAsync('classify: unnumbered replies still map positionally when the count matches', async () => {
+  const reply = JSON.stringify([
+    { type: 'direct', subject: 's1', rationale: 'r1' },
+    { type: 'consistent', subject: 's2', rationale: 'r2' },
+  ]);
+  const out = await classifyPairsWithLLM(stubPairs(2), stubPassages, async () => reply);
+  assert.equal(out.get('k1').type, 'direct');
+  assert.equal(out.get('k2').type, 'consistent');
+});
+
+await okAsync('classify: malformed output is tagged as a parse failure', async () => {
+  await assert.rejects(
+    () => classifyPairsWithLLM(stubPairs(1), stubPassages, async () => 'no json here'),
+    (err) => err.code === 'LLM_PARSE'
+  );
+});
+
+await okAsync('resilience: a transport failure rethrows at once instead of splitting the batch', async () => {
+  let calls = 0;
+  await assert.rejects(
+    () =>
+      classifyPairsResiliently(stubPairs(8), stubPassagesFor, async () => {
+        calls += 1;
+        throw new Error('OpenCode API error 503: upstream unavailable');
+      }),
+    /503/
+  );
+  assert.equal(calls, 1, `provider called ${calls} times for one failed batch`);
+});
+
+await okAsync('resilience: malformed output is split in halves, never below the floor', async () => {
+  let calls = 0;
+  await assert.rejects(
+    () =>
+      classifyPairsResiliently(stubPairs(8), stubPassagesFor, async () => {
+        calls += 1;
+        return 'not json at all';
+      }),
+    (err) => err.code === 'LLM_PARSE'
+  );
+  assert.equal(calls, 7, `expected 7 calls (8, 4, 4, 2, 2, 2, 2), got ${calls}`);
+});
+
+await okAsync('resilience: a salvaged reply re-asks only the missing pairs', async () => {
+  let calls = 0;
+  const firstReply = JSON.stringify(
+    Array.from({ length: 6 }, (_, i) => ({
+      pair: i + 1,
+      type: i === 0 ? 'direct' : 'consistent',
+      subject: `s${i + 1}`,
+      rationale: 'r',
+    }))
+  );
+  const singleReply = JSON.stringify([{ pair: 1, type: 'inferential', subject: 's', rationale: 'r' }]);
+  const out = await classifyPairsResiliently(stubPairs(8), stubPassagesFor, async () => {
+    calls += 1;
+    return calls === 1 ? firstReply : singleReply;
+  });
+  assert.equal(calls, 3, `expected 1 full call + 2 single-pair retries, got ${calls}`);
+  assert.equal(out.size, 8);
+  assert.equal(out.get('k1').type, 'direct');
+  assert.equal(out.get('k7').type, 'inferential');
+  assert.equal(out.get('k8').type, 'inferential');
 });
 
 // ─────────────────────────────────────────────────────────────────────────
