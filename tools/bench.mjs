@@ -1,7 +1,7 @@
 /**
  * Bench harness: run one case end-to-end with the real provider and record
  * wall-clock time plus token usage captured from provider responses.
- * Usage: node tools/bench.mjs <caseDir> <label>
+ * Usage: node tools/bench.mjs <caseDir> <label> [pairwise|rag]
  * Writes a summary JSON to logs/bench-<label>.json (logs/ is gitignored).
  */
 import 'dotenv/config';
@@ -10,8 +10,9 @@ import path from 'node:path';
 
 const caseDir = process.argv[2];
 const label = process.argv[3] || 'run';
+const method = process.argv[4] || null;
 if (!caseDir) {
-  console.error('usage: node tools/bench.mjs <caseDir> <label>');
+  console.error('usage: node tools/bench.mjs <caseDir> <label> [pairwise|rag]');
   process.exit(1);
 }
 
@@ -71,7 +72,7 @@ const provider = await activeProvider();
 if (provider.id === 'heuristic') throw new Error('No LLM provider configured; bench needs one.');
 
 const files = readdirSync(caseDir)
-  .filter((f) => /\.(txt|md)$/i.test(f))
+  .filter((f) => /\.(txt|md)$/i.test(f) && !/^readme\.md$/i.test(f))
   .sort();
 const docs = files.map((f, i) => ({
   id: `d${i + 1}`,
@@ -89,6 +90,7 @@ const progress = [];
 const started = Date.now();
 const result = await runAnalysis(kase, {
   complete: completeWithRetry,
+  method: method || undefined,
   onProgress: (p) => progress.push(`${p.stage}: ${p.detail}`),
 });
 const wallMs = Date.now() - started;
@@ -104,6 +106,7 @@ const summary = {
   wallMs,
   elapsedMs: result.meta.elapsedMs,
   mode: result.mode,
+  method: result.meta.method || result.method,
   meta: result.meta,
   usage,
   counts: {
@@ -128,13 +131,17 @@ console.log(
       label,
       provider: provider.detail,
       mode: result.mode,
+      method: result.meta.method || result.method,
       wallMs,
       elapsedMs: result.meta.elapsedMs,
       pairs: result.meta.candidates,
+      targets: result.meta.targets ?? null,
+      contextLinks: result.meta.contextLinks ?? null,
       chunks: result.meta.chunks,
       llmLabeled: result.meta.llmLabeled,
       unlabeled: result.meta.unlabeled,
       llmError: result.meta.llmError,
+      methodNote: result.meta.methodNote || null,
       findings: result.findings.length,
       falsePositives: result.falsePositives.length,
       filtered: result.filtered.length,

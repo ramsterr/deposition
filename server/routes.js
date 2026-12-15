@@ -14,7 +14,7 @@ import {
   testAnthropicKey,
   detectClaudeCli,
 } from './llm.js';
-import { runAnalysis } from './pipeline/index.js';
+import { runAnalysis, resolveMethod } from './pipeline/index.js';
 
 const require = createRequire(import.meta.url);
 const router = Router();
@@ -140,6 +140,14 @@ router.post('/cases/:id/analyze', async (req, res) => {
   const kase = getCase(req.params.id);
   if (!kase) return res.status(404).json({ error: 'Case not found.' });
 
+  let method;
+  try {
+    // Omitted method defaults to RAG when the case has more than 4 documents.
+    method = resolveMethod(req.body?.method, kase.docs.length);
+  } catch (err) {
+    return res.status(400).json({ error: err.message || 'Unknown analysis method.' });
+  }
+
   res.setHeader('content-type', 'application/x-ndjson');
   res.setHeader('cache-control', 'no-cache');
   res.flushHeaders?.();
@@ -149,6 +157,7 @@ router.post('/cases/:id/analyze', async (req, res) => {
   try {
     const result = await runAnalysis(kase, {
       complete: completeWithRetry,
+      method,
       onProgress: ({ stage, detail }) => send({ type: 'progress', stage, detail }),
     });
     saveResult(kase.id, result);
@@ -181,6 +190,7 @@ router.get('/runs', async (req, res) => {
       caseName: result.caseName,
       witness: result.witness,
       mode: result.mode,
+      method: result.meta?.method || result.method || 'pairwise',
       provider: result.provider?.label || null,
       findings: result.findings?.length || 0,
       falsePositives: result.falsePositives?.length || 0,

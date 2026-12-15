@@ -12,14 +12,28 @@
  */
 
 import assert from 'node:assert/strict';
-import { runAnalysis } from '../pipeline/index.js';
+import {
+  runAnalysis,
+  defaultMethod,
+  resolveMethod,
+  RAG_DEFAULT_DOC_THRESHOLD,
+} from '../pipeline/index.js';
 import { demoCase } from '../demo.js';
 import { createCase } from '../store.js';
-import { activeProvider, completeWithRetry } from '../llm.js';
+import { activeProvider, completeWithRetry, setRuntimeProvider } from '../llm.js';
 import { computeFeatures, scoreFinding, applyGuardrails } from '../pipeline/score.js';
 import { classifyPairsWithLLM, classifyPairsResiliently, batchPairs } from '../pipeline/classify.js';
 import { chunkCase } from '../pipeline/chunker.js';
 import { findCandidatePairs } from '../pipeline/retrieve.js';
+import {
+  RAG_TOP_K,
+  RAG_BATCH_SIZE,
+  retrieveRagContexts,
+  batchRagQueries,
+  buildRagUserMessage,
+  parseRagReply,
+  ragBatchResiliently,
+} from '../pipeline/rag.js';
 
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
 
@@ -384,6 +398,225 @@ ok('retrieval: "home all night" pairs with "step out around 7"', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
+console.log('\nLayer 1 — unit tests: method selection (deterministic)');
+
+ok('method default: RAG when there are more than 4 documents, pair-wise otherwise', () => {
+  assert.equal(RAG_DEFAULT_DOC_THRESHOLD, 4);
+  assert.equal(defaultMethod(2), 'pairwise');
+  assert.equal(defaultMethod(4), 'pairwise');
+  assert.equal(defaultMethod(5), 'rag');
+  assert.equal(resolveMethod(null, 4), 'pairwise');
+  assert.equal(resolveMethod(null, 5), 'rag');
+  assert.equal(resolveMethod('auto', 6), 'rag');
+  assert.equal(resolveMethod('pair-wise', 6), 'pairwise');
+  assert.equal(resolveMethod('rag', 2), 'rag');
+  assert.throws(() => resolveMethod('vector', 3), /Unknown analysis method/);
+});
+
+console.log('\nLayer 1 — unit tests: RAG retrieval, prompt & reply parsing (deterministic)');
+
+const ragFixtureChunks = [
+  { id: 'a', docId: 'd1', docName: 'Dep I', ref: 'Q1', text: 'I was home all night and never left the house.' },
+  { id: 'b', docId: 'd2', docName: 'Dep II', ref: 'Q1', text: 'I stepped out around 7 to get cigarettes.' },
+  { id: 'c', docId: 'd3', docName: 'Dep III', ref: 'Q1', text: 'I went to sleep at 10 p.m.' },
+];
+const ragFixtureBatch = [
+  { target: 0, contexts: [{ index: 1, cosine: 0.4, sharedSalient: ['night'], combined: 0.5, temporal: false }] },
+  { target: 1, contexts: [{ index: 2, cosine: 0.2, sharedSalient: [], combined: 0.2, temporal: false }] },
+];
+
+ok('rag retrieval: each passage gets top-K context from other transcripts only', () => {
+  const { queries } = retrieveRagContexts(chunks);
+  assert.ok(queries.length >= 5, `only ${queries.length} passage queries`);
+  for (const q of queries) {
+    assert.ok(q.contexts.length >= 1 && q.contexts.length <= RAG_TOP_K, 'context count out of bounds');
+    for (const ctx of q.contexts) {
+      assert.notEqual(chunks[q.target].docId, chunks[ctx.index].docId, 'retrieved within-document context');
+      assert.notEqual(ctx.index, q.target);
+    }
+  }
+  const iA = chunks.findIndex((c) => /home all night/i.test(c.text));
+  const iB = chunks.findIndex((c) => /step out around 7/i.test(c.text));
+  assert.ok(iA >= 0 && iB >= 0, 'demo contradiction passages not found');
+  const queryA = queries.find((q) => q.target === iA);
+  const queryB = queries.find((q) => q.target === iB);
+  const linked =
+    queryA?.contexts.some((c) => c.index === iB) || queryB?.contexts.some((c) => c.index === iA);
+  assert.ok(linked, 'key contradiction pair not linked by RAG retrieval');
+});
+
+ok('rag retrieval: temporal channel pulls a clock-time clash into context', () => {
+  const filler = Array.from({ length: 12 }, (_, i) => ({
+    docId: 'd3',
+    ref: 'F' + i,
+    text: 'The weather that week was gray and drizzly and the traffic on the interstate was heavy every morning.',
+  }));
+  const testChunks = [
+    { docId: 'd1', ref: 'Q7', text: 'I finished my inspection rounds and left the site at 4:30 that afternoon.' },
+    { docId: 'd2', ref: 'Q6', text: 'I was still on site when the ambulance got there around 6 p.m.' },
+    ...filler,
+  ];
+  const { queries } = retrieveRagContexts(testChunks, { topK: 2 });
+  const q0 = queries.find((q) => q.target === 0);
+  const q1 = queries.find((q) => q.target === 1);
+  assert.ok(
+    q0?.contexts.some((c) => c.index === 1) || q1?.contexts.some((c) => c.index === 0),
+    'temporal clash not retrieved as context'
+  );
+});
+
+ok("rag prompt: retrieved map only lists each target's own context labels", () => {
+  const { queries } = retrieveRagContexts(chunks);
+  const batch = batchRagQueries(queries, 2)[0];
+  assert.equal(batch.length, Math.min(2, queries.length));
+  const msg = buildRagUserMessage(batch, chunks);
+  assert.match(msg, /\[T1\]/);
+  if (batch.length > 1) assert.match(msg, /\[T2\]/);
+  assert.match(msg, /RETRIEVED FOR EACH TARGET/);
+  const mapLines = [...msg.matchAll(/^T(\d+) → (.+)$/gm)];
+  assert.equal(mapLines.length, batch.length);
+  assert.ok((msg.match(/^\[C\d+\]/gm) || []).length >= 1);
+});
+
+ok('rag parsing: validates source labels, ignores consistent, nulls non-verbatim quotes', () => {
+  const reply = JSON.stringify([
+    {
+      target: 1,
+      conflicts: [
+        {
+          source: 'C1',
+          type: 'direct',
+          subject: 'Left the house',
+          rationale: 'home all night vs stepped out',
+          keyPhraseA: 'never left the house',
+          keyPhraseB: 'stepped out around 7',
+        },
+        {
+          source: 'C2',
+          type: 'direct',
+          subject: 'Wrong context',
+          rationale: 'C2 belongs to target 2',
+          keyPhraseA: 'home all night',
+          keyPhraseB: '10 p.m.',
+        },
+        { source: 'C1', type: 'consistent', subject: 'Ignored', rationale: 'consistent is not generated' },
+        {
+          source: 'C1',
+          type: 'inferential',
+          subject: 'Invented quote',
+          rationale: 'quote not in source',
+          keyPhraseA: 'home all night',
+          keyPhraseB: 'totally made up phrase',
+        },
+      ],
+    },
+    { target: 2, conflicts: [] },
+  ]);
+  const out = parseRagReply(reply, ragFixtureBatch, ragFixtureChunks);
+  assert.equal(out.size, 2);
+  const first = out.get(0);
+  assert.equal(first.length, 2, 'expected direct + inferential (C2 and consistent rejected)');
+  assert.equal(first[0].sourceIndex, 1);
+  assert.equal(first[0].keyPhraseB, 'stepped out around 7');
+  assert.equal(first[1].type, 'inferential');
+  assert.equal(first[1].keyPhraseB, null);
+  assert.equal(first[1].keyPhraseDropped, true);
+  assert.deepEqual(out.get(1), []);
+});
+
+ok('rag parsing: empty array marks every target checked; dropped objects stay missing', () => {
+  const empty = parseRagReply('[]', ragFixtureBatch, ragFixtureChunks);
+  assert.equal(empty.size, 2);
+  assert.deepEqual(empty.get(0), []);
+  assert.deepEqual(empty.get(1), []);
+  const partial = parseRagReply(JSON.stringify([{ target: 1, conflicts: [] }]), ragFixtureBatch, ragFixtureChunks);
+  assert.equal(partial.has(0), true);
+  assert.equal(partial.has(1), false);
+});
+
+await okAsync('rag resilience: missing target is re-asked without shifting labels', async () => {
+  let calls = 0;
+  const out = await ragBatchResiliently(ragFixtureBatch, ragFixtureChunks, async (messages) => {
+    calls += 1;
+    const content = messages[0].content;
+    if (calls === 1) {
+      return JSON.stringify([{ target: 1, conflicts: [] }]);
+    }
+    assert.match(content, /\[T1\]/);
+    assert.doesNotMatch(content, /\[T2\]/);
+    return JSON.stringify([
+      {
+        target: 1,
+        conflicts: [
+          {
+            source: 'C1',
+            type: 'inferential',
+            subject: 'Bedtime',
+            rationale: 'stepped out vs sleep',
+            keyPhraseA: 'stepped out around 7',
+            keyPhraseB: 'went to sleep at 10',
+          },
+        ],
+      },
+    ]);
+  });
+  assert.equal(calls, 2);
+  assert.equal(out.size, 2);
+  assert.deepEqual(out.get(0), []);
+  assert.equal(out.get(1).length, 1);
+  assert.equal(out.get(1)[0].sourceIndex, 2);
+  assert.equal(out.get(1)[0].type, 'inferential');
+});
+
+await okAsync('rag resilience: malformed reply splits down to one target per call', async () => {
+  const { queries } = retrieveRagContexts(chunks);
+  const fourBatch = queries.slice(0, 4);
+  assert.equal(fourBatch.length, 4, 'fixture needs four passage queries');
+  let calls = 0;
+  await assert.rejects(
+    () =>
+      ragBatchResiliently(fourBatch, chunks, async () => {
+        calls += 1;
+        return 'not json at all';
+      }),
+    (err) => err.code === 'LLM_PARSE'
+  );
+  assert.equal(calls, 7, `expected 7 calls (4, 2, 2, 1, 1, 1, 1), got ${calls}`);
+});
+
+await okAsync('rag resilience: transport failure rethrows at once without splitting', async () => {
+  let calls = 0;
+  await assert.rejects(
+    () =>
+      ragBatchResiliently(ragFixtureBatch, ragFixtureChunks, async () => {
+        calls += 1;
+        throw new Error('OpenCode API error 503: upstream unavailable');
+      }),
+    /503/
+  );
+  assert.equal(calls, 1);
+});
+
+await okAsync('rag resilience: an output-token truncation splits the batch instead of retrying it', async () => {
+  let calls = 0;
+  const out = await ragBatchResiliently(ragFixtureBatch, ragFixtureChunks, async (messages) => {
+    calls += 1;
+    if (calls === 1) {
+      const err = new Error('hit the output-token limit before returning text');
+      err.code = 'LLM_TRUNCATED';
+      throw err;
+    }
+    const content = messages[0].content;
+    const targets = [...content.matchAll(/^\[T(\d+)\]/gm)].map((m) => Number(m[1]));
+    return JSON.stringify(targets.map((target) => ({ target, conflicts: [] })));
+  });
+  assert.equal(calls, 3, 'expected one truncated call followed by two single-target calls');
+  assert.equal(out.size, 2);
+  assert.deepEqual(out.get(0), []);
+  assert.deepEqual(out.get(1), []);
+});
+
+// ─────────────────────────────────────────────────────────────────────────
 console.log('\nLayer 2 — heuristic pipeline end-to-end (deterministic, no LLM)');
 
 const quiet = () => {};
@@ -440,6 +673,161 @@ ok('pipeline keeps the three piles disjoint: findings / false positives / filter
   assert.ok(
     heuristicResult.findings.length + heuristicResult.falsePositives.length + heuristicResult.filtered.length > 0
   );
+});
+
+ok('pair-wise result carries method metadata for UI and archive', () => {
+  assert.equal(heuristicResult.method, 'pairwise');
+  assert.equal(heuristicResult.meta.method, 'pairwise');
+  assert.equal(heuristicResult.meta.requestedMethod, 'pairwise');
+  assert.equal(heuristicResult.meta.defaulted, true);
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+console.log('\nLayer 2 — RAG pipeline with a stub model (deterministic, no network)');
+
+const ragStubProvider = { id: 'stub', label: 'Stub LLM', detail: 'stub-model', configured: true };
+const ragStubComplete = async (messages) => {
+  const content = messages[0].content;
+  const targetLines = [...content.matchAll(/^\[T(\d+)\] \((.+)\): (.*)$/gm)].map((m) => ({
+    n: Number(m[1]),
+    text: m[3],
+  }));
+  const ctxLines = [...content.matchAll(/^\[C(\d+)\] \((.+)\): (.*)$/gm)].map((m) => ({
+    label: `C${m[1]}`,
+    text: m[3],
+  }));
+  const map = new Map();
+  for (const m of content.matchAll(/^T(\d+) → (.*)$/gm)) {
+    map.set(Number(m[1]), m[2].split(',').map((s) => s.trim()));
+  }
+  return JSON.stringify(
+    targetLines.map((t) => {
+      const allowed = map.get(t.n) || [];
+      const ctx = allowed.map((label) => ctxLines.find((c) => c.label === label)).filter(Boolean);
+      const conflicts = [];
+      if (/straight home without stopping/i.test(t.text)) {
+        const hit = ctx.find((c) => /O'Malley/i.test(c.text));
+        if (hit) {
+          conflicts.push({
+            source: hit.label,
+            type: 'direct',
+            subject: 'Stop on drive home',
+            rationale: 'One account says straight home, the other stopped for drinks.',
+            keyPhraseA: 'straight home without stopping',
+            keyPhraseB: "stopped at O'Malley",
+          });
+        }
+      }
+      if (/O'Malley/i.test(t.text)) {
+        const hit = ctx.find((c) => /straight home without stopping/i.test(c.text));
+        if (hit) {
+          conflicts.push({
+            source: hit.label,
+            type: 'direct',
+            subject: 'Stop on drive home',
+            rationale: 'One account says stopped for drinks, the other drove straight home.',
+            keyPhraseA: "stopped at O'Malley",
+            keyPhraseB: 'straight home without stopping',
+          });
+        }
+      }
+      return { target: t.n, conflicts };
+    })
+  );
+};
+
+const ragProseCase = createCase({ name: 'RAG stub prose', witness: 'Stub witness', docs: PROSE_DOCS });
+await okAsync('rag pipeline (stub): generates a finding, dedupes symmetric hits, scores locally', async () => {
+  const out = await runAnalysis(ragProseCase, {
+    complete: ragStubComplete,
+    provider: ragStubProvider,
+    method: 'rag',
+    onProgress: quiet,
+  });
+  assert.equal(out.method, 'rag');
+  assert.equal(out.meta.method, 'rag');
+  assert.equal(out.mode, 'llm');
+  assert.ok(out.meta.targets >= 1, `expected passage queries, got ${out.meta.targets}`);
+  assert.ok(out.meta.contextLinks >= out.meta.targets, 'expected context links');
+  assert.equal(out.meta.llmLabeled, out.meta.targets);
+  assert.equal(out.meta.unlabeled, 0);
+  assert.equal(out.meta.localFallbackPairs, 0);
+
+  const hits = out.findings.filter((f) => /Stop on drive home/.test(f.subject));
+  assert.equal(hits.length, 1, `expected one deduped finding, got ${hits.length}`);
+  const hit = hits[0];
+  assert.equal(hit.type, 'direct');
+  assert.ok(hit.confidence >= 8 && hit.confidence <= 97);
+  assert.ok(hit.breakdown.length >= 3);
+  for (const p of [hit.passageA, hit.passageB]) {
+    const src = norm(ragProseCase.docs.find((d) => d.name === p.docName).text);
+    assert.ok(src.includes(norm(p.text)), 'RAG passage not verbatim from source');
+  }
+  for (const e of [...out.findings, ...out.falsePositives, ...out.filtered]) {
+    assert.ok(e.confidence >= 8 && e.confidence <= 97);
+    assert.ok(e.breakdown.length >= 3);
+    assert.ok(Array.isArray(e.guardrails));
+  }
+});
+
+await okAsync('rag method without an LLM falls back to pair-wise local rules and says so', async () => {
+  const out = await runAnalysis(colvin, {
+    complete: null,
+    provider: { id: 'heuristic', label: 'Heuristic', detail: '', configured: false },
+    method: 'rag',
+    onProgress: quiet,
+  });
+  assert.equal(out.method, 'pairwise');
+  assert.equal(out.mode, 'heuristic');
+  assert.equal(out.meta.requestedMethod, 'rag');
+  assert.match(out.meta.methodNote, /RAG needs an LLM provider/);
+  assert.ok(out.findings.length + out.falsePositives.length + out.filtered.length > 0);
+});
+
+await okAsync('rag pipeline: a full provider outage falls back to pair-wise heuristic results', async () => {
+  const out = await runAnalysis(ragProseCase, {
+    complete: async () => {
+      throw new Error('OpenCode API error 503: upstream unavailable');
+    },
+    provider: ragStubProvider,
+    method: 'rag',
+    onProgress: quiet,
+  });
+  assert.equal(out.method, 'pairwise');
+  assert.equal(out.mode, 'heuristic-fallback');
+  assert.equal(out.meta.requestedMethod, 'rag');
+  assert.match(out.meta.methodNote, /RAG generation failed/);
+  assert.match(out.meta.llmError, /503/);
+});
+
+await okAsync('rag pipeline: a failed batch gets tagged local labels for its retrieved links', async () => {
+  let calls = 0;
+  const out = await runAnalysis(colvin, {
+    provider: ragStubProvider,
+    method: 'rag',
+    onProgress: quiet,
+    complete: async (messages) => {
+      calls += 1;
+      const content = messages[0].content;
+      if (/^\[T\d+\] \(.+\): .*home all night/im.test(content)) {
+        throw new Error('OpenCode API error 503: upstream unavailable');
+      }
+      const targets = [...content.matchAll(/^\[T(\d+)\]/gm)].map((m) => Number(m[1]));
+      return JSON.stringify(targets.map((target) => ({ target, conflicts: [] })));
+    },
+  });
+  assert.equal(out.method, 'rag');
+  assert.equal(out.mode, 'llm');
+  assert.ok(calls > 1, `expected multiple RAG batches, saw ${calls} call(s)`);
+  assert.match(out.meta.llmError, /503/);
+  assert.ok(out.meta.unlabeled >= 1, 'failed batch targets were not marked unchecked');
+  assert.ok(out.meta.localFallbackPairs >= 1, 'unchecked targets got no local fallback labels');
+  assert.equal(out.meta.llmLabeled + out.meta.unlabeled, out.meta.targets);
+  for (const e of [...out.findings, ...out.falsePositives, ...out.filtered]) {
+    if (/Local rules — RAG generation returned no result/.test(e.rationale)) {
+      assert.ok(e.guardrails.every((g) => !g.advisory), 'local fallback entry should keep local arbitration');
+    }
+  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -552,6 +940,81 @@ if (llmReady) {
   skip('Prose e2e (LLM)');
   skip('Noise e2e (LLM)');
 }
+
+console.log('\nLayer 4 — OpenCode reasoning-budget transport guards (mocked HTTP)');
+
+function mockResponse(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+    text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
+  };
+}
+
+async function withMockOpenCode(handler, fn) {
+  const realFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    requests.push({ url: String(url), body });
+    return handler(body, requests.length, requests);
+  };
+  try {
+    setRuntimeProvider({ id: 'opencode', apiKey: 'test-key', model: 'test-reasoner', gateway: 'go' });
+    return await fn(requests);
+  } finally {
+    globalThis.fetch = realFetch;
+    setRuntimeProvider({ id: 'heuristic' });
+  }
+}
+
+await okAsync('opencode: reasoning truncation at 16k escalates to 32k instead of choking', async () => {
+  await withMockOpenCode(
+    (body, n) =>
+      n === 1
+        ? mockResponse({
+            choices: [{ finish_reason: 'length', message: { content: '', reasoning_content: 'long reasoning' } }],
+          })
+        : mockResponse({ choices: [{ finish_reason: 'stop', message: { content: '[]' } }] }),
+    async (requests) => {
+      const out = await completeWithRetry([{ role: 'user', content: 'x' }], { system: 's' });
+      assert.equal(out, '[]');
+      assert.deepEqual(requests.map((r) => r.body.max_tokens), [16384, 32768]);
+      assert.match(requests[0].url, /\/go\/v1\/chat\/completions$/);
+    }
+  );
+});
+
+await okAsync('opencode: model rejecting 16k max_tokens falls back to 8k', async () => {
+  await withMockOpenCode(
+    (body, n) =>
+      n === 1
+        ? mockResponse('{"error":"max_tokens is too large"}', 400)
+        : mockResponse({ choices: [{ finish_reason: 'stop', message: { content: '[]' } }] }),
+    async (requests) => {
+      const out = await completeWithRetry([{ role: 'user', content: 'x' }], { system: 's' });
+      assert.equal(out, '[]');
+      assert.deepEqual(requests.map((r) => r.body.max_tokens), [16384, 8192]);
+    }
+  );
+});
+
+await okAsync('opencode: exhausted reasoning budget throws LLM_TRUNCATED without a duplicate retry', async () => {
+  await withMockOpenCode(
+    () =>
+      mockResponse({
+        choices: [{ finish_reason: 'length', message: { content: '', reasoning_content: 'still reasoning' } }],
+      }),
+    async (requests) => {
+      await assert.rejects(
+        completeWithRetry([{ role: 'user', content: 'x' }], { system: 's' }),
+        (err) => err?.code === 'LLM_TRUNCATED'
+      );
+      assert.deepEqual(requests.map((r) => r.body.max_tokens), [16384, 32768]);
+    }
+  );
+});
 
 console.log(`\n${passed} passed, ${failed} failed${skipped ? `, ${skipped} skipped` : ''}`);
 process.exit(failed ? 1 : 0);

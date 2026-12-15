@@ -2,14 +2,15 @@
  * CLI runner: push a testcase directory through the running server and print
  * the findings as text (same pipeline the UI uses, no shortcuts).
  *
- *   node scripts/run-case.mjs data/testcases/delgado-v-meridian [http://localhost:3000]
+ *   node scripts/run-case.mjs data/testcases/delgado-v-meridian [http://localhost:3000] [pairwise|rag]
  */
 import { readdir, readFile } from 'node:fs/promises';
 
 const dir = process.argv[2];
 const base = (process.argv[3] || 'http://localhost:3001').replace(/\/$/, '');
+const method = process.argv[4];
 if (!dir) {
-  console.error('usage: node scripts/run-case.mjs <caseDir> [baseUrl]');
+  console.error('usage: node scripts/run-case.mjs <caseDir> [baseUrl] [pairwise|rag]');
   process.exit(1);
 }
 
@@ -29,7 +30,11 @@ if (!created?.id) {
 }
 console.log(`case ${created.id} — ${files.join(', ')}`);
 
-const res = await fetch(`${base}/api/cases/${created.id}/analyze`, { method: 'POST' });
+const res = await fetch(`${base}/api/cases/${created.id}/analyze`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(method ? { method } : {}),
+});
 const lines = (await res.text())
   .trim()
   .split('\n')
@@ -51,9 +56,11 @@ if (!done) {
 const r = done.result;
 const cut = (s) => s.replace(/\s+/g, ' ').slice(0, 110);
 console.log(
-  `mode=${r.mode} provider=${r.provider?.label || '-'} elapsed=${(r.meta.elapsedMs / 1000).toFixed(1)}s ` +
+  `method=${r.meta.method || r.method} mode=${r.mode} provider=${r.provider?.label || '-'} elapsed=${(r.meta.elapsedMs / 1000).toFixed(1)}s ` +
   `docs=${r.meta.docs} chunks=${r.meta.chunks} candidates=${r.meta.candidates} ` +
+  (r.meta.targets != null ? `targets=${r.meta.targets} contextLinks=${r.meta.contextLinks} ` : '') +
   `llmLabeled=${r.meta.llmLabeled} unlabeled=${r.meta.unlabeled}` +
+  (r.meta.methodNote ? ` methodNote="${r.meta.methodNote}"` : '') +
   (r.meta.llmError ? ` llmError="${r.meta.llmError}"` : '')
 );
 console.log(`\nFINDINGS (${r.findings.length}):`);

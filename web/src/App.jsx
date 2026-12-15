@@ -17,22 +17,24 @@ export default function App() {
   const [error, setError] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [fromArchive, setFromArchive] = useState(false);
+  const [runMethod, setRunMethod] = useState(null);
   const caseRef = useRef(null);
 
   useEffect(() => {
     getProvider().then(setProvider);
   }, []);
 
-  const runAnalysis = async (createdCase) => {
+  const runAnalysis = async (createdCase, method = null) => {
     caseRef.current = createdCase;
     setKase(createdCase);
+    setRunMethod(method);
     setEvents([]);
     setError(null);
     setResult(null);
     setFromArchive(false);
     setView('analyzing');
     try {
-      await analyzeCase(createdCase.id, (ev) => {
+      await analyzeCase(createdCase.id, method, (ev) => {
         if (ev.type === 'progress') {
           setEvents((prev) => [...prev.slice(-14), ev]);
         } else if (ev.type === 'done') {
@@ -48,11 +50,11 @@ export default function App() {
     }
   };
 
-  const handleDemo = async () => {
+  const handleDemo = async (method = null) => {
     setError(null);
     try {
       const demo = await loadDemo();
-      await runAnalysis(demo);
+      await runAnalysis(demo, method);
     } catch (err) {
       setError(err.message || 'Could not start the demo.');
     }
@@ -61,8 +63,9 @@ export default function App() {
   const handleCreateCase = async (form) => {
     setError(null);
     try {
-      const created = await createCase(form);
-      await runAnalysis(created);
+      const { method, ...payload } = form;
+      const created = await createCase(payload);
+      await runAnalysis(created, method);
     } catch (err) {
       setError(err.message || 'Could not create the case.');
     }
@@ -72,6 +75,7 @@ export default function App() {
     setView('setup');
     setResult(null);
     setKase(null);
+    setRunMethod(null);
     setEvents([]);
     setFromArchive(false);
   };
@@ -120,7 +124,7 @@ export default function App() {
             busy={false}
           />
         )}
-        {view === 'analyzing' && <ProgressPanel kase={kase} events={events} />}
+        {view === 'analyzing' && <ProgressPanel kase={kase} events={events} method={runMethod} />}
         {view === 'archive' && (
           <SessionArchive onOpen={openArchivedSession} onBack={() => setView('setup')} />
         )}

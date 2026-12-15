@@ -14,6 +14,7 @@ export default function SetupForm({ provider, onCreate, onDemo, onOpenArchive })
   const [docs, setDocs] = useState([newDoc(), newDoc()]);
   const [files, setFiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [methodChoice, setMethodChoice] = useState(null);
   const fileInput = useRef(null);
 
   const noLLM = provider && provider.active && !provider.active.configured;
@@ -39,6 +40,8 @@ export default function SetupForm({ provider, onCreate, onDemo, onOpenArchive })
 
   const totalDocs = docs.filter((d) => d.text.trim()).length + files.length;
   const canAnalyze = totalDocs >= 2 && !submitting;
+  const autoMethod = totalDocs > 4 ? 'rag' : 'pairwise';
+  const method = methodChoice ?? autoMethod;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -52,6 +55,7 @@ export default function SetupForm({ provider, onCreate, onDemo, onOpenArchive })
           .filter((d) => d.text.trim())
           .map((d) => ({ name: d.name.trim() || 'Pasted document', text: d.text })),
         files: files.map((f) => f.file),
+        method,
       });
     } finally {
       setSubmitting(false);
@@ -71,7 +75,7 @@ export default function SetupForm({ provider, onCreate, onDemo, onOpenArchive })
             lawyer should never see flagged as impeachment material.
           </p>
           <div className="hero-actions">
-            <button className="btn btn-primary btn-large" onClick={onDemo}>
+            <button className="btn btn-primary btn-large" onClick={() => onDemo(method)}>
               <GavelIcon size={18} strokeWidth={2.2} />
               Load the demo case
             </button>
@@ -217,6 +221,47 @@ export default function SetupForm({ provider, onCreate, onDemo, onOpenArchive })
             }}
           />
         </div>
+
+        <fieldset className="method-fieldset">
+          <legend className="field-label">Comparison method</legend>
+          <div className="method-options">
+            {[
+              {
+                id: 'rag',
+                label: 'Use RAG',
+                hint: 'Faster and cheaper for larger cases: checks each passage only against its closest matches.',
+              },
+              {
+                id: 'pairwise',
+                label: 'Use pair-wise',
+                hint: 'More thorough for small cases: checks every matching passage pair, so larger cases take longer and cost more.',
+              },
+            ].map((opt) => (
+              <label
+                key={opt.id}
+                className={`method-option ${method === opt.id ? 'selected' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="comparison-method"
+                  value={opt.id}
+                  checked={method === opt.id}
+                  onChange={() => setMethodChoice(opt.id)}
+                />
+                <span className="method-option-copy">
+                  <span className="method-option-head">
+                    <span className="method-option-label">{opt.label}</span>
+                    {autoMethod === opt.id && <span className="method-badge">Default</span>}
+                  </span>
+                  <span className="method-option-hint">{opt.hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="method-note">
+            RAG is selected automatically for more than 4 documents — you can switch before running.
+          </p>
+        </fieldset>
 
         <div className="submit-row">
           <button type="submit" className="btn btn-primary btn-large" disabled={!canAnalyze}>

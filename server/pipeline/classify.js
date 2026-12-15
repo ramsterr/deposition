@@ -8,6 +8,8 @@
  * computed locally in score.js.
  */
 
+import { extractJsonArray, verbatimOk } from './json.js';
+
 const SYSTEM_PROMPT = `You are a senior litigation support analyst reviewing deposition transcripts from the SAME witness taken on DIFFERENT days. Your job is to flag where the witness's story changed.
 
 You will receive numbered PAIRS of passages. Each pair contains two passages from different transcripts. Classify the relationship into exactly one of four types:
@@ -60,98 +62,7 @@ function buildUserMessage(pairs, passagesById) {
   return `PASSAGES:\n${passageLines.join('\n')}\n\nPAIRS TO CLASSIFY (passages are from different transcripts of the same witness):\n${pairLines.join('\n')}\n\nJSON array:`;
 }
 
-function stripFences(text) {
-  const trimmed = String(text).trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
-  return (fenced ? fenced[1] : trimmed).trim();
-}
-
-function extractJsonArray(text) {
-  const raw = stripFences(text);
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return parsed;
-  } catch {
-    /* fall through to bracket scan */
-  }
-  const start = raw.indexOf('[');
-  const end = raw.lastIndexOf(']');
-  if (start !== -1 && end > start) {
-    try {
-      return JSON.parse(raw.slice(start, end + 1));
-    } catch {
-      /* truncated or malformed array — salvage complete objects below */
-    }
-  }
-  const salvaged = salvageJsonObjects(raw);
-  if (salvaged.length) return salvaged;
-  if (start !== -1) throw parseError('LLM returned malformed JSON');
-  throw parseError('LLM did not return a JSON array');
-}
-
-/** Malformed or missing model output — the only failure a smaller batch can fix. */
-function parseError(message) {
-  const err = new Error(message);
-  err.code = 'LLM_PARSE';
-  return err;
-}
-
-/** Walk a (possibly truncated) reply and keep every complete JSON object. */
-function salvageJsonObjects(raw) {
-  const items = [];
-  let i = 0;
-  while (i < raw.length) {
-    if (raw[i] !== '{') {
-      i += 1;
-      continue;
-    }
-    const start = i;
-    let depth = 0;
-    let inString = false;
-    let escaped = false;
-    for (; i < raw.length; i += 1) {
-      const ch = raw[i];
-      if (escaped) {
-        escaped = false;
-        continue;
-      }
-      if (ch === '\\' && inString) {
-        escaped = true;
-        continue;
-      }
-      if (ch === '"') {
-        inString = !inString;
-        continue;
-      }
-      if (inString) continue;
-      if (ch === '{') depth += 1;
-      else if (ch === '}') {
-        depth -= 1;
-        if (depth === 0) {
-          i += 1;
-          break;
-        }
-      }
-    }
-    if (depth !== 0) break;
-    try {
-      const obj = JSON.parse(raw.slice(start, i));
-      if (obj && typeof obj === 'object' && !Array.isArray(obj)) items.push(obj);
-    } catch {
-      /* skip an object that does not parse */
-    }
-  }
-  return items;
-}
-
 const VALID_TYPES = new Set(['direct', 'inferential', 'false_positive', 'consistent']);
-
-function verbatimOk(passageText, phrase) {
-  if (!phrase) return null; // absent is fine
-  const norm = (s) => s.replace(/\s+/g, ' ').trim().toLowerCase();
-  if (phrase.length > 140) return false;
-  return norm(passageText).includes(norm(phrase));
-}
 
 /** Classify a batch of pairs with one LLM call. Returns validated labels. */
 export async function classifyPairsWithLLM(pairs, passagesById, complete) {
@@ -210,7 +121,8 @@ export async function classifyPairsResiliently(pairs, passagesFor, complete) {
     failure = err;
   }
   if (got.size === 0) {
-    const splittable = !failure || failure.code === 'LLM_PARSE';
+    const splittable =
+      !failure || failure.code === 'LLM_PARSE' || failure.code === 'LLM_TRUNCATED';
     if (pairs.length <= SPLIT_FLOOR || !splittable) {
       if (failure) throw failure;
       return got;
