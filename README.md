@@ -85,6 +85,34 @@ main view. The model never supplies a confidence number, and non-verbatim quotes
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design, scoring weights, API,
 and decisions.
 
+## Batching benchmarks
+
+Measured on the `in-re-corvid` case (3 transcripts → 22 passages → 57 candidate pairs) with
+OpenCode `minimax-m3.1-flash (go)`, using `tools/bench.mjs` and the same local scoring on
+every run. One run per configuration; token counts are from provider `usage`. The two
+experiment branches are kept unmerged.
+
+| Configuration | Branch | API calls | Wall clock | Prompt tokens | Completion tokens | Total tokens | Findings | Local-fallback pairs |
+|---|---|---|---|---|---|---|---|---|
+| Batch 8, `max_tokens` 4096, 180 s timeout | `main` | 8 | 38.8 s | 16,002 | 19,707 | 35,709 | 12 (5 model + 7 local) | 8 (1 batch truncated) |
+| Batch 16, `max_tokens` 8192, 300 s timeout, split on parse failure | `perf/batch-16` | 12 | 151.4 s | 26,515 | 52,857 | 79,372 | 5 (all model) | 0 |
+| All 57 pairs in one call, `max_tokens` 65536, 600 s timeout | `perf/single-batch` | 1 | 157.8 s | 3,120 | 21,586 | 24,706 | 7 (all model) | 0 |
+
+- **Batch 8** is the fastest because 8 calls generate in parallel, but one 8-pair reply hit the
+  4096 output cap and was unparseable; its 8 pairs were filled by local rules (7 of them
+  became findings).
+- **Batch 16** serialized work: all four initial batches hit the 8192 cap, and the adaptive
+  split retried each as two halves, all of which succeeded — 4 + 8 = 12 calls, more tokens,
+  and slower than batch 8 on every axis with this model.
+- **Single batch** sends the system prompt and 22 passages once: 1 call, 24,706 total tokens
+  (21,586 completion tokens — 33% of the 65,536 cap, no truncation), 57/57 pairs labeled by
+  the model, 7 findings. It is the slowest because the ~21.6k-token reply is generated
+  serially instead of in parallel.
+- Completion tokens include the model's reasoning tokens. Labels vary slightly run to run:
+  single-batch and batch-16 agreed on 55 of 57 pairs; the 6 differences between single-batch
+  and batch-8 (50 of 57) beyond that were pairs batch-8 had filled with local rules after
+  truncation.
+
 ## Tests and development
 
 ```bash
